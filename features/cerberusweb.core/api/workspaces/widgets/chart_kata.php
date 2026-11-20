@@ -142,8 +142,9 @@ class WorkspaceWidget_ChartKata extends Extension_WorkspaceWidget implements ICe
 		if(false === ($placeholders = $kata->formatTree($placeholders, DevblocksDictionaryDelegate::instance([]), $error)))
 			return;
 		
-		$initial_state = array_merge($initial_state, $placeholders);
-		
+		// Only simulate records the worker can read
+		$initial_state = CerberusContexts::filterDictionaryRecordsByActorReadable(array_merge($initial_state, $placeholders), $active_worker);
+
 		$chart_dict = DevblocksDictionaryDelegate::instance($initial_state);
 		
 		$error = null;
@@ -179,7 +180,10 @@ class WorkspaceWidget_ChartKata extends Extension_WorkspaceWidget implements ICe
 			
 			if(false === ($placeholders = $kata->formatTree($placeholders, DevblocksDictionaryDelegate::instance([]), $error)))
 				return;
-			
+
+			// Only simulate records the worker can read
+			$placeholders = CerberusContexts::filterDictionaryRecordsByActorReadable($placeholders, CerberusApplication::getActiveWorker());
+
 			if(false === ($datasets = $kata->parse($datasets_kata, $error)))
 				return;
 			
