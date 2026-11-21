@@ -1947,6 +1947,10 @@ class PageSection_InternalWorklists extends Extension_PageSection {
 					}
 				}
 				
+				// Only update existing records the worker can modify
+				if($meta['object_id'] && !CerberusContexts::isWriteableByActor($context_ext->id, $meta['object_id'], $active_worker))
+					continue;
+
 				if(!$is_preview)
 					$context_ext->importSaveObject($fields, $custom_fields, $meta);
 			}
