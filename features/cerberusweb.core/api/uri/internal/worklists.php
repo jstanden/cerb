@@ -1951,6 +1951,27 @@ class PageSection_InternalWorklists extends Extension_PageSection {
 				if($meta['object_id'] && !CerberusContexts::isWriteableByActor($context_ext->id, $meta['object_id'], $active_worker))
 					continue;
 
+				// File custom fields can only contain files the worker can download
+				foreach($custom_fields as $cf_id => $cf_value) {
+					if(!($cf = DAO_CustomField::get($cf_id)))
+						continue;
+
+					if(!in_array($cf->type, [Model_CustomField::TYPE_FILE, Model_CustomField::TYPE_FILES]))
+						continue;
+
+					$cf_file_ids = is_array($cf_value) ? $cf_value : DevblocksPlatform::parseCsvString(strval($cf_value));
+					$cf_file_ids = DevblocksPlatform::sanitizeArray($cf_file_ids, 'integer', ['nonzero','unique']);
+					$cf_file_ids = Context_Attachment::filterDownloadableByActor($cf_file_ids, $active_worker);
+
+					if(!$cf_file_ids) {
+						unset($custom_fields[$cf_id]);
+					} else if(Model_CustomField::TYPE_FILE == $cf->type) {
+						$custom_fields[$cf_id] = current($cf_file_ids);
+					} else {
+						$custom_fields[$cf_id] = array_values($cf_file_ids);
+					}
+				}
+
 				if(!$is_preview)
 					$context_ext->importSaveObject($fields, $custom_fields, $meta);
 			}
