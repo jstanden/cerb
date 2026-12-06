@@ -122,25 +122,36 @@ class PageSection_ProfilesTimeTracking extends Extension_PageSection {
 	
 			if(empty($id)) { // create
 				$fields[DAO_TimeTrackingEntry::WORKER_ID] = intval($active_worker->id);
-				
+
 				if(!DAO_TimeTrackingEntry::validate($fields, $error))
 					throw new Exception_DevblocksAjaxValidationError($error);
-				
+
 				if(!DAO_TimeTrackingEntry::onBeforeUpdateByActor($active_worker, $fields, null, $error))
 					throw new Exception_DevblocksAjaxValidationError($error);
-				
-				$id = DAO_TimeTrackingEntry::create($fields);
-				DAO_TimeTrackingEntry::onUpdateByActor($active_worker, $fields, $id);
-				
-				$translate = DevblocksPlatform::getTranslationService();
-				$url_writer = DevblocksPlatform::services()->url();
-				
+
 				// Context Link (if given)
 				$link_context = DevblocksPlatform::importGPC($_POST['link_context'] ?? null, 'string','');
-				$link_context_id = DevblocksPlatform::importGPC($_POST['link_context_id'] ?? null, 'integer','');
-				
+				$link_context_id = DevblocksPlatform::importGPC($_POST['link_context_id'] ?? null, 'integer',0);
+
+				// The linked record must be readable before we link or comment on it
+				if($link_context) {
+					if(
+						!($link_context_ext = Extension_DevblocksContext::getByAlias($link_context, false))
+						|| !$link_context_id
+						|| !CerberusContexts::isReadableByActor($link_context_ext->id, $link_context_id, $active_worker)
+					)
+						throw new Exception_DevblocksAjaxValidationError("You do not have permission to link this record.");
+
+					$link_context = $link_context_ext->id;
+				}
+
+				$id = DAO_TimeTrackingEntry::create($fields);
+				DAO_TimeTrackingEntry::onUpdateByActor($active_worker, $fields, $id);
+
+				$translate = DevblocksPlatform::getTranslationService();
+				$url_writer = DevblocksPlatform::services()->url();
+
 				// Procedurally create a comment
-				// [TODO] Check context for 'comment' option
 				switch($link_context) {
 					// If ticket, add a comment about the timeslip to the ticket
 					case CerberusContexts::CONTEXT_OPPORTUNITY:
@@ -178,13 +189,18 @@ class PageSection_ProfilesTimeTracking extends Extension_PageSection {
 								DAO_Comment::CONTEXT => $link_context,
 								DAO_Comment::CONTEXT_ID => intval($link_context_id),
 							];
-							$comment_id = DAO_Comment::create($fields);
-							DAO_Comment::onUpdateByActor($active_worker, $fields, $comment_id);
+
+							// Only comment when the worker is allowed to comment on the linked record
+							$comment_error = null;
+
+							if(DAO_Comment::onBeforeUpdateByActor($active_worker, $fields, null, $comment_error)) {
+								$comment_id = DAO_Comment::create($fields);
+								DAO_Comment::onUpdateByActor($active_worker, $fields, $comment_id);
+							}
 						}
 						break;
-						
+
 					case '':
-						unset($link_context);
 						unset($link_context);
 						break;
 				}
