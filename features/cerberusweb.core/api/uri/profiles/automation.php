@@ -2104,6 +2104,47 @@ class PageSection_ProfilesAutomation extends Extension_PageSection {
 		}
 	}
 	
+	/**
+	 * The record editor's result is posted by the browser. Only accept a record of the type the
+	 * `await:record:` asked for (and the same record, if it named one) that the worker can read.
+	 * Anything else is treated as the editor being closed without saving.
+	 */
+	private function _validateAutomationAwaitRecordResult(array $record_state, array $prompts, Model_Worker $active_worker) : array {
+		$aborted = ['record.aborted', null, 0];
+
+		$event = strval($prompts['event'] ?? '');
+		$record_id = intval($prompts['record_id'] ?? 0);
+
+		if(!in_array($event, ['record.created', 'record.updated', 'record.deleted'], true))
+			return $aborted;
+
+		if(
+			!($await_uri = DevblocksPlatform::services()->ui()->parseURI($record_state['uri'] ?? null))
+			|| !($await_context_ext = Extension_DevblocksContext::getByAlias($await_uri['context'] ?? '', false))
+			|| !($posted_context_ext = Extension_DevblocksContext::getByAlias(strval($prompts['record_type'] ?? ''), false))
+			|| $await_context_ext->id != $posted_context_ext->id
+			|| !$record_id
+		)
+			return $aborted;
+
+		// If the await named a record, it must be the same one
+		if(($await_record_id = intval($await_uri['context_id'] ?? 0)) && $await_record_id != $record_id)
+			return $aborted;
+
+		$context = $posted_context_ext->id;
+
+		if('record.deleted' == $event) {
+			// A deleted record must really be gone
+			if(CerberusContexts::getModels($context, [$record_id]))
+				return $aborted;
+
+		} else if(!CerberusContexts::isReadableByActor($context, $record_id, $active_worker)) {
+			return $aborted;
+		}
+
+		return [$event, $context, $record_id];
+	}
+
 	private function _handleAutomationAwaitRecord(Model_AutomationContinuation $continuation) {
 		$active_worker = CerberusApplication::getActiveWorker();
 		$automator = DevblocksPlatform::services()->automation();
@@ -2128,11 +2169,13 @@ class PageSection_ProfilesAutomation extends Extension_PageSection {
 		
 		if(array_key_exists('_started', $record_state) && array_key_exists('record_type', $prompts)) {
 			if(null != ($output_placeholder = $continuation->state_data['dict']['__return']['record']['output'] ?? null)) {
+				[$event, $record_context, $record_id] = $this->_validateAutomationAwaitRecordResult($record_state, $prompts, $active_worker);
+
 				$record_results = [
-					'event' => $prompts['event'] ?? null,
+					'event' => $event,
 					'record' => DevblocksDictionaryDelegate::instance([
-						'_context' => $prompts['record_type'] ?? null,
-						'id' => intval($prompts['record_id'] ?? 0),
+						'_context' => $record_context,
+						'id' => $record_id,
 					]),
 				];
 				
