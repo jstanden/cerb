@@ -28,6 +28,7 @@ class DAO_Mailbox extends Cerb_ORMHelper {
 	const PASSWORD = 'password';
 	const PORT = 'port';
 	const PROTOCOL = 'protocol';
+	const SSL_IGNORE_VALIDATION = 'ssl_ignore_validation';
 	const TIMEOUT_SECS = 'timeout_secs';
 	const UPDATED_AT = 'updated_at';
 	const USERNAME = 'username';
@@ -114,6 +115,11 @@ class DAO_Mailbox extends Cerb_ORMHelper {
 				'pop3-ssl',
 				'pop3-starttls',
 			])
+			;
+		// tinyint(1) unsigned
+		$validation
+			->addField(self::SSL_IGNORE_VALIDATION)
+			->bit()
 			;
 		// mediumint(8) unsigned
 		$validation
@@ -227,7 +233,7 @@ class DAO_Mailbox extends Cerb_ORMHelper {
 		list($where_sql, $sort_sql, $limit_sql) = self::_getWhereSQL($where, $sortBy, $sortAsc, $limit);
 
 		// SQL
-		$sql = "SELECT id, enabled, name, protocol, host, username, password, port, num_fails, delay_until, timeout_secs, max_msg_size_kb, updated_at, checked_at, connected_account_id ".
+		$sql = "SELECT id, enabled, name, protocol, host, username, password, port, num_fails, delay_until, timeout_secs, max_msg_size_kb, updated_at, checked_at, connected_account_id, ssl_ignore_validation ".
 			"FROM mailbox ".
 			$where_sql.
 			$sort_sql.
@@ -325,6 +331,7 @@ class DAO_Mailbox extends Cerb_ORMHelper {
 			$object->updated_at = intval($row['updated_at']);
 			$object->checked_at = intval($row['checked_at']);
 			$object->connected_account_id = intval($row['connected_account_id']);
+			$object->ssl_ignore_validation = $row['ssl_ignore_validation'] ? 1 : 0;
 			$objects[$object->id] = $object;
 		}
 
@@ -473,6 +480,7 @@ class Model_Mailbox extends DevblocksRecordModel {
 	public $password;
 	public $port=110;
 	public $protocol='pop3';
+	public $ssl_ignore_validation = 0;
 	public $timeout_secs = 30;
 	public $updated_at = 0;
 	public $username;
@@ -500,6 +508,9 @@ class Model_Mailbox extends DevblocksRecordModel {
 			} else if(in_array($this->protocol, ['imap-starttls','pop3-starttls'])) {
 				$options['secure'] = 'tls';
 			}
+			
+			// Verify the server's certificate unless this mailbox opts out (e.g. a self-signed dev server)
+			$options['context'] = DevblocksPlatform::services()->mail()->getMailboxSslContext($this->ssl_ignore_validation);
 			
 			// Are we using a connected account for XOAUTH2?
 			if($this->connected_account_id) {
@@ -1186,6 +1197,12 @@ class Context_Mailbox extends Extension_DevblocksContext implements IDevblocksCo
 			'value' => $model->timeout_secs,
 		);
 		
+		$properties['ssl_ignore_validation'] = array(
+			'label' => 'Ignore SSL Validation',
+			'type' => Model_CustomField::TYPE_CHECKBOX,
+			'value' => $model->ssl_ignore_validation,
+		);
+		
 		$properties['max_msg_size_kb'] = array(
 			'label' => 'Max. Msg. Size',
 			'type' => Model_CustomField::TYPE_NUMBER,
@@ -1267,6 +1284,7 @@ class Context_Mailbox extends Extension_DevblocksContext implements IDevblocksCo
 			'port' => $prefix.$translate->_('dao.mailbox.port'),
 			'protocol' => $prefix.$translate->_('dao.mailbox.protocol'),
 			'record_url' => $prefix.$translate->_('common.url.record'),
+			'ssl_ignore_validation' => $prefix.'Ignore SSL Validation',
 			'timeout_secs' => $prefix.$translate->_('dao.mailbox.timeout_secs'),
 			'updated_at' => $prefix.$translate->_('common.updated'),
 			'username' => $prefix.$translate->_('common.username'),
@@ -1286,6 +1304,7 @@ class Context_Mailbox extends Extension_DevblocksContext implements IDevblocksCo
 			'port' => Model_CustomField::TYPE_NUMBER,
 			'protocol' => Model_CustomField::TYPE_SINGLE_LINE,
 			'record_url' => Model_CustomField::TYPE_URL,
+			'ssl_ignore_validation' => Model_CustomField::TYPE_CHECKBOX,
 			'timeout_secs' => Model_CustomField::TYPE_NUMBER,
 			'updated_at' => Model_CustomField::TYPE_DATE,
 			'username' => Model_CustomField::TYPE_SINGLE_LINE,
@@ -1320,6 +1339,7 @@ class Context_Mailbox extends Extension_DevblocksContext implements IDevblocksCo
 			$token_values['num_fails'] = $mailbox->num_fails;
 			$token_values['port'] = $mailbox->port;
 			$token_values['protocol'] = $mailbox->protocol;
+			$token_values['ssl_ignore_validation'] = $mailbox->ssl_ignore_validation;
 			$token_values['timeout_secs'] = $mailbox->timeout_secs;
 			$token_values['updated_at'] = $mailbox->updated_at;
 			$token_values['username'] = $mailbox->username;
@@ -1349,6 +1369,7 @@ class Context_Mailbox extends Extension_DevblocksContext implements IDevblocksCo
 			'password' => DAO_Mailbox::PASSWORD,
 			'port' => DAO_Mailbox::PORT,
 			'protocol' => DAO_Mailbox::PROTOCOL,
+			'ssl_ignore_validation' => DAO_Mailbox::SSL_IGNORE_VALIDATION,
 			'timeout_secs' => DAO_Mailbox::TIMEOUT_SECS,
 			'updated_at' => DAO_Mailbox::UPDATED_AT,
 			'username' => DAO_Mailbox::USERNAME,
@@ -1367,6 +1388,7 @@ class Context_Mailbox extends Extension_DevblocksContext implements IDevblocksCo
 		$keys['password']['notes'] = "The mailbox password";
 		$keys['port']['notes'] = "The port to connect to; e.g. `587`";
 		$keys['protocol']['notes'] = "The protocol to use: `pop3`, `pop3-starttls`, `pop3-ssl`, `imap`, `imap-starttls`, `imap-ssl`; exact lowercase";
+		$keys['ssl_ignore_validation']['notes'] = "Skip verifying the mail server's TLS certificate (e.g. a self-signed development server)? `1` for true and `0` for false (default)";
 		$keys['timeout_secs']['notes'] = "The socket timeout in seconds when downloading mail";
 		$keys['username']['notes'] = "The mailbox username";
 		

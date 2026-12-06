@@ -122,6 +122,7 @@ class PageSection_ProfilesMailbox extends Extension_PageSection {
 				$password = DevblocksPlatform::importGPC($_POST['password'] ?? null, 'string');
 				$port = DevblocksPlatform::importGPC($_POST['port'] ?? null, 'integer');
 				$protocol = DevblocksPlatform::importGPC($_POST['protocol'] ?? null, 'string');
+				$ssl_ignore_validation = DevblocksPlatform::importGPC($_POST['ssl_ignore_validation'] ?? null, 'bit', 0);
 				$timeout_secs = DevblocksPlatform::importGPC($_POST['timeout_secs'] ?? null, 'integer');
 				$username = DevblocksPlatform::importGPC($_POST['username'] ?? null, 'string');
 				
@@ -157,6 +158,7 @@ class PageSection_ProfilesMailbox extends Extension_PageSection {
 						DAO_Mailbox::PASSWORD => $password,
 						DAO_Mailbox::PORT => $port,
 						DAO_Mailbox::PROTOCOL => $protocol,
+						DAO_Mailbox::SSL_IGNORE_VALIDATION => $ssl_ignore_validation,
 						DAO_Mailbox::TIMEOUT_SECS => $timeout_secs,
 						DAO_Mailbox::UPDATED_AT => time(),
 						DAO_Mailbox::USERNAME => $username,
@@ -188,6 +190,7 @@ class PageSection_ProfilesMailbox extends Extension_PageSection {
 						DAO_Mailbox::PASSWORD => $password,
 						DAO_Mailbox::PORT => $port,
 						DAO_Mailbox::PROTOCOL => $protocol,
+						DAO_Mailbox::SSL_IGNORE_VALIDATION => $ssl_ignore_validation,
 						DAO_Mailbox::TIMEOUT_SECS => $timeout_secs,
 						DAO_Mailbox::UPDATED_AT => time(),
 						DAO_Mailbox::USERNAME => $username,
@@ -258,6 +261,7 @@ class PageSection_ProfilesMailbox extends Extension_PageSection {
 			$timeout_secs = DevblocksPlatform::importGPC($_POST['timeout_secs'] ?? null, 'integer',0);
 			$max_msg_size_kb = DevblocksPlatform::importGPC($_POST['max_msg_size_kb'] ?? null, 'integer',25600);
 			$connected_account_id = DevblocksPlatform::importGPC($_POST['connected_account_id'] ?? null, 'integer',0);
+			$ssl_ignore_validation = DevblocksPlatform::importGPC($_POST['ssl_ignore_validation'] ?? null, 'bit', 0);
 			
 			// Defaults
 			if(empty($port)) {
@@ -283,7 +287,7 @@ class PageSection_ProfilesMailbox extends Extension_PageSection {
 			if(!empty($host)) {
 				$mail_service = DevblocksPlatform::services()->mail();
 				
-				if(!$mail_service->testMailbox($host, $port, $protocol, $user, $pass, $timeout_secs, $connected_account_id))
+				if(!$mail_service->testMailbox($host, $port, $protocol, $user, $pass, $timeout_secs, $connected_account_id, $ssl_ignore_validation))
 					throw new Exception($translate->_('config.mailboxes.failed'));
 				
 			} else {

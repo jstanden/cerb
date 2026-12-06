@@ -100,6 +100,18 @@
 			</div>
 		</div>
 
+		<div class="cerb-ui-form--field">
+			<label class="cerb-ui-form--label">SSL Validation</label>
+			<div>
+				<input type="hidden" name="ssl_ignore_validation" id="sslValidation_{$form_id}" value="{if $model->ssl_ignore_validation}1{else}0{/if}">
+				<div class="cerb-ui-switcher" data-cerb-input="sslValidation_{$form_id}">
+					<button type="button" data-value="0"{if empty($model->ssl_ignore_validation)} class="cerb-ui-switcher--active"{/if}>Strict (recommended)</button>
+					<button type="button" data-value="1"{if $model->ssl_ignore_validation} class="cerb-ui-switcher--active"{/if}>{'common.disabled'|devblocks_translate|capitalize}</button>
+				</div>
+			</div>
+			<div class="cerb-ui-form--help">Only disable for a mail server with a self-signed certificate (e.g. local development).</div>
+		</div>
+
 		{if !empty($custom_fields)}
 		{include file="devblocks:cerberusweb.core::internal/custom_fields/form.tpl" custom_fields=$custom_fields}
 		{/if}
@@ -145,6 +157,17 @@ $(function() {
 		// Protocol
 		if(window.CerbUI && CerbUI.SelectMenu)
 			$popup.find('select[data-cerb-protocol]').each(function() { new CerbUI.SelectMenu(this); });
+
+		// SSL validation
+		if(window.CerbUI && CerbUI.Switcher) {
+			$popup.find('.cerb-ui-switcher[data-cerb-input]').each(function() {
+				var input = document.getElementById(this.getAttribute('data-cerb-input'));
+				new CerbUI.Switcher(this, {
+					value: input ? input.value : null,
+					onSelect: function(value) { if(input) input.value = value; }
+				});
+			});
+		}
 
 		// XOAuth2 connected account
 		if(window.CerbUI && CerbUI.RecordChooser)
