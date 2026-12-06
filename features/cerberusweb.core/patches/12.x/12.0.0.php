@@ -1199,6 +1199,7 @@ class CerbPatch_Core_v12_0_0 {
 		
 		$automation_files = [
 			'ai.cerb.editor.mapBuilder.json',
+			'ai.cerb.routingRuleBuilder.inputChooser.json',
 			'ai.cerb.toolbarBuilder.interaction.json',
 			'ai.cerb.toolbarBuilder.menu.json',
 			'cerb.reply.isBannedDefunct.json',
