@@ -35,15 +35,34 @@ class CardWidget_MetricsExplorer extends Extension_CardWidget {
 		// Default series defined in config (with placeholders), seeded into the explorer
 		$config_series = $this->_parseSeriesKata($series_kata);
 
-		// Resolve each series' `hidden` against the current record (supports `{{record_type == 'gauge'}}`)
+		// Resolve the configured series' placeholders here, against the current record (supports
+		// `{{record_type == 'gauge'}}`). Only the widget author's templates are evaluated; AJAX actions
+		// never evaluate series posted by the client.
 		$dict = $this->_recordDict($model, $context, $context_id);
 		$tpl_builder = DevblocksPlatform::services()->templateBuilder();
 		$string = DevblocksPlatform::services()->string();
+
+		// The explorer's own record placeholders (metric `{{record_name}}`, filter `{{record_id}}`) are kept
+		// as-is for the client, which posts them back to be swapped in literally on query.
+		$resolve = function($value, ?string $keep_token=null) use ($tpl_builder, $dict) {
+			$value = (string)$value;
+
+			if(!str_contains($value, '{') || $value === $keep_token)
+				return $value;
+
+			return (false === ($out = $tpl_builder->build($value, $dict))) ? '' : (string)$out;
+		};
 
 		foreach($config_series as &$spec) {
 			$raw = (string)($spec['hidden_raw'] ?? '');
 			unset($spec['hidden_raw']);
 			$spec['hidden'] = ($raw === '') ? false : $string->toBool($tpl_builder->build($raw, $dict));
+
+			$spec['metric'] = $resolve($spec['metric'] ?? '', '{{record_name}}');
+			$spec['label'] = $resolve($spec['label'] ?? '');
+
+			foreach(($spec['filters'] ?? []) as $filter_idx => $filter)
+				$spec['filters'][$filter_idx]['values'] = array_map(fn($v) => $resolve($v, '{{record_id}}'), $filter['values'] ?? []);
 		}
 		unset($spec);
 
@@ -132,7 +151,6 @@ class CardWidget_MetricsExplorer extends Extension_CardWidget {
 	private function _invokeQuery(Model_CardWidget $model) {
 		$http = DevblocksPlatform::services()->http();
 		$data = DevblocksPlatform::services()->data();
-		$tpl_builder = DevblocksPlatform::services()->templateBuilder();
 		$http->setHeader('Content-Type', 'application/json; charset=utf-8');
 
 		$range = DevblocksPlatform::importGPC($_POST['range'] ?? null, 'string', '-24 hours to now');
@@ -141,8 +159,12 @@ class CardWidget_MetricsExplorer extends Extension_CardWidget {
 
 		$series_specs = json_decode($series_json, true) ?: [];
 
-		// The single combined metrics.timeseries KATA (what `Copy Data Query` copies)
+		// The single combined metrics.timeseries KATA (what `Copy Data Query` copies, placeholders kept)
 		$data_query = $this->_buildTimeseriesKata($series_specs, $range, $period);
+
+		// The query we run: posted series are never evaluated as templates (only the record placeholders
+		// are swapped in as plain text)
+		$run_query = $this->_buildTimeseriesKata($this->_substituteRecordPlaceholders($series_specs), $range, $period);
 
 		// The Chart KATA pair that drives rendering + the `Copy chart widget` export
 		[$datasets_kata, $chart_kata] = $this->_buildChartKata($series_specs, $range, $period);
@@ -152,15 +174,11 @@ class CardWidget_MetricsExplorer extends Extension_CardWidget {
 			return true;
 		}
 
-		// Resolve {{record_*}} placeholders and run the combined metrics.timeseries query. The client builds the
-		// chart from its own series metadata + this raw data (no server-side chart compile needed to render).
-		$dict = $this->_recordDict($model);
+		// Run the combined metrics.timeseries query. The client builds the chart from its own series
+		// metadata + this raw data (no server-side chart compile needed to render).
 		$error = null;
 
-		$query = $tpl_builder->build($data_query, $dict);
-		$bindings = $dict->getDictionary();
-
-		if(false === ($results = $data->executeQuery($query, $bindings, $error))) {
+		if(false === ($results = $data->executeQuery($run_query, [], $error))) {
 			echo json_encode(['error' => $error]);
 			return true;
 		}
@@ -179,13 +197,12 @@ class CardWidget_MetricsExplorer extends Extension_CardWidget {
 
 	private function _invokeMetricMeta(Model_CardWidget $model) {
 		$http = DevblocksPlatform::services()->http();
-		$tpl_builder = DevblocksPlatform::services()->templateBuilder();
 		$http->setHeader('Content-Type', 'application/json; charset=utf-8');
 
 		$metric_name = DevblocksPlatform::importGPC($_POST['metric'] ?? null, 'string', '');
 
-		// Resolve a placeholder metric (e.g. {{record_name}}) against the current record
-		$metric_name = $tpl_builder->build($metric_name, $this->_recordDict($model));
+		// Resolve a placeholder metric (e.g. {{record_name}}) to the current metric
+		$metric_name = $this->_substituteRecordPlaceholders($metric_name);
 
 		if(!($metric = DAO_Metric::getByName($metric_name))) {
 			echo json_encode(['error' => 'Unknown metric.']);
@@ -204,15 +221,14 @@ class CardWidget_MetricsExplorer extends Extension_CardWidget {
 	private function _invokeDimensionValues(Model_CardWidget $model) {
 		$http = DevblocksPlatform::services()->http();
 		$data = DevblocksPlatform::services()->data();
-		$tpl_builder = DevblocksPlatform::services()->templateBuilder();
 		$http->setHeader('Content-Type', 'application/json; charset=utf-8');
 
 		$metric_name = DevblocksPlatform::importGPC($_POST['metric'] ?? null, 'string', '');
 		$dimension = DevblocksPlatform::importGPC($_POST['dimension'] ?? null, 'string', '');
 		$range = DevblocksPlatform::importGPC($_POST['range'] ?? null, 'string', '-24 hours to now');
 
-		// Resolve a placeholder metric against the current record
-		$metric_name = $tpl_builder->build($metric_name, $this->_recordDict($model));
+		// Resolve a placeholder metric to the current metric
+		$metric_name = $this->_substituteRecordPlaceholders($metric_name);
 
 		if(!($metric = DAO_Metric::getByName($metric_name))) {
 			echo json_encode(['error' => 'Unknown metric.']);
@@ -271,13 +287,40 @@ class CardWidget_MetricsExplorer extends Extension_CardWidget {
 
 	// === Helpers =============================================================
 
-	// A record dictionary for the current card, for resolving {{record_*}} placeholders.
-	// During render() the context/id are passed directly; in AJAX actions they come from $_POST.
-	private function _recordDict(Model_CardWidget $model, $card_context=null, $card_context_id=null) : DevblocksDictionaryDelegate {
-		$active_worker = CerberusApplication::getActiveWorker();
+	// Swap the explorer's record placeholders into client-posted series (a string or nested array) as
+	// plain text. Nothing posted is evaluated as a template: `{{record_id}}` is the id the client sent,
+	// and `{{record_name}}` is only the card's metric name (every metric name is already public here).
+	private function _substituteRecordPlaceholders($value) {
+		$card_context = DevblocksPlatform::importGPC($_POST['card_context'] ?? null, 'string', '');
+		$card_context_id = DevblocksPlatform::importGPC($_POST['card_context_id'] ?? null, 'integer', 0);
 
-		$card_context = $card_context ?? DevblocksPlatform::importGPC($_POST['card_context'] ?? null, 'string', '');
-		$card_context_id = $card_context_id ?? DevblocksPlatform::importGPC($_POST['card_context_id'] ?? null, 'string', '');
+		$metric_name = '';
+
+		if(CerberusContexts::CONTEXT_METRIC == $card_context && $card_context_id && ($metric = DAO_Metric::get($card_context_id)))
+			$metric_name = $metric->name;
+
+		$tokens = [
+			'{{record_id}}' => $card_context_id ? strval($card_context_id) : '',
+			'{{record_name}}' => $metric_name,
+		];
+
+		if(is_string($value))
+			return strtr($value, $tokens);
+
+		if(is_array($value)) {
+			array_walk_recursive($value, function(&$v) use ($tokens) {
+				if(is_string($v))
+					$v = strtr($v, $tokens);
+			});
+		}
+
+		return $value;
+	}
+
+	// A record dictionary for the current card, for resolving the configured series' placeholders in
+	// render() (where the card's record has already been checked). Never built from request input.
+	private function _recordDict(Model_CardWidget $model, string $card_context, $card_context_id) : DevblocksDictionaryDelegate {
+		$active_worker = CerberusApplication::getActiveWorker();
 
 		return DevblocksDictionaryDelegate::instance([
 			'current_worker__context' => CerberusContexts::CONTEXT_WORKER,
