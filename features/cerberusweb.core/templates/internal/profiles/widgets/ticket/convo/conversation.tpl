@@ -316,7 +316,9 @@ $(function() {
 					
 				// If the reply window is already open, just focus it
 				} else {
-					$popup.show().find('textarea').focus();
+					var dlg = (window.CerbUI && CerbUI.Dialog) ? CerbUI.Dialog.from($popup[0]) : null;
+					if(dlg) CerbUI.Dialog._focusExisting(dlg);
+					$popup.find('textarea').focus();
 				}
 			{/if}			
 		};
