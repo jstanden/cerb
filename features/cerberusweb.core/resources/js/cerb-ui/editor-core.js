@@ -1940,7 +1940,7 @@ CerbUI.editorCore.diff = {
 
 // ── Shared Mod-F interception (one document-level capture handler for every editor) ────────────────────────
 // Every FindController registers here; the handler routes Cmd/Ctrl+F to the editor that owns focus (or, when
-// focus drifted to surrounding popup/dialog chrome, the most recently focused editor still in the DOM). Bound
+// focus drifted to the chrome of the editor's own [role="dialog"], the most recently focused editor). Bound
 // once, in capture phase, so it runs before the browser's native find and regardless of DOM re-parenting.
 CerbUI.editorCore._findControllers = CerbUI.editorCore._findControllers || new Set();
 CerbUI.editorCore._findLastFocused = CerbUI.editorCore._findLastFocused || null;
@@ -1956,12 +1956,15 @@ CerbUI.editorCore._findOnDocKeydown = function(e) {
 	const controllers = CerbUI.editorCore._findControllers;
 	// Already typing in a find panel? leave Mod-F to the panel's own keymap (re-focus + select-all).
 	for(const fc of controllers) { if(fc.panel && fc.panel.contains(ae)) return; }
-	// Prefer the editor that owns focus; else fall back to the most recently focused editor still connected.
+	// Prefer the editor that owns focus; else fall back to the most recently focused editor.
 	let target = null;
 	for(const fc of controllers) { if(fc._host && fc._host.contains(ae)) { target = fc; break; } }
 	if(!target) {
+		// Only while focus is still inside that editor's own dialog (e.g. its buttons or title bar). A minimized
+		// dialog, or one the worker clicked out of, must leave Mod-F to the browser.
 		const last = CerbUI.editorCore._findLastFocused;
-		if(last && controllers.has(last) && last._host && last._host.isConnected) target = last;
+		const scope = last && last._host && last._host.isConnected && last._host.closest('[role="dialog"]');
+		if(last && controllers.has(last) && scope && scope.contains(ae)) target = last;
 	}
 	if(!target) return;   // Mod-F with no editor focused — let the browser have it
 	e.preventDefault();
