@@ -1,6 +1,7 @@
 <?php
 namespace Cerb\Records;
 
+use CerberusApplication;
 use CerberusContexts;
 use DAO_CustomFieldValue;
 use DevblocksDictionaryDelegate;
@@ -19,10 +20,23 @@ class RecordFieldsPreview {
 	static function build(Extension_DevblocksContext $context_ext, ?array $selected_groups=null) : array {
 		$context = $context_ext->id;
 
-		// A representative record of this type (null if none exist yet)
+		// A representative record of this type that the worker can read (null if none found)
 		$record = null;
+		$record_id = null;
+		$active_worker = CerberusApplication::getActiveWorker();
 
-		if(($record_id = $context_ext->getRandom())) {
+		// Try a few random records, keeping the first one the worker can read
+		for($attempt = 0; $active_worker && $attempt < 5; $attempt++) {
+			if(!($random_id = $context_ext->getRandom()))
+				break;
+
+			if(CerberusContexts::isReadableByActor($context, $random_id, $active_worker)) {
+				$record_id = $random_id;
+				break;
+			}
+		}
+
+		if($record_id) {
 			$dao_class = $context_ext->getDaoClass();
 
 			if($dao_class && method_exists($dao_class, 'get'))
