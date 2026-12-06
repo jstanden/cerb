@@ -1523,7 +1523,8 @@ class Context_Draft extends Extension_DevblocksContext implements IDevblocksCont
 	const URI = 'draft';
 	
 	static function isReadableByActor($models, $actor) {
-		// Ticket drafts are readable by anyone who can read the ticket; other drafts by everyone
+		// Ticket drafts are readable by anyone who can read the ticket; compose drafts by members of their
+		// group; other drafts only by their owner (and admins)
 
 		if(!($actor = CerberusContexts::polymorphActorToDictionary($actor)))
 			return CerberusContexts::denyEverything($models);
@@ -1548,9 +1549,13 @@ class Context_Draft extends Extension_DevblocksContext implements IDevblocksCont
 			} else if($ticket_id) {
 				$ticket_drafts[$ticket_id][] = $id;
 
-			// Compose/transactional drafts aren't attached to a record
-			} else {
-				$results[$id] = true;
+			// Compose drafts follow the group they're being sent from
+			} else if(
+				Model_MailQueue::TYPE_COMPOSE == ($dict->type ?? null)
+				&& $actor->_context == CerberusContexts::CONTEXT_WORKER
+				&& ($group_id = intval(is_array($dict->params) ? ($dict->params['group_id'] ?? 0) : 0))
+			) {
+				$results[$id] = ($worker = DAO_Worker::get($actor->id)) && $worker->isGroupMember($group_id);
 			}
 		}
 
