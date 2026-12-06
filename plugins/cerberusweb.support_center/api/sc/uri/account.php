@@ -565,9 +565,11 @@ class UmScAccountController extends Extension_UmScController {
 			if(null == $active_contact)
 				throw new Exception("Your session has expired.");
 				
-			// Compare the captcha
-			$compare_captcha = $umsession->getProperty('write_captcha', '');
-			if(0 != strcasecmp($captcha, $compare_captcha))
+			// Compare the CAPTCHA (one attempt per image)
+			$compare_captcha = $umsession->getProperty(UmScApp::SESSION_CAPTCHA, '');
+			$umsession->setProperty(UmScApp::SESSION_CAPTCHA, null);
+
+			if(!$compare_captcha || !$captcha || 0 != strcasecmp($captcha, $compare_captcha))
 				throw new Exception("Your text did not match the image.");
 				
 			// Delete the contact account
