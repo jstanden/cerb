@@ -76,12 +76,19 @@ class WorkspaceWidgetDatasource_WorklistMetric extends Extension_WorkspaceWidget
 		$metric_func = $params['metric_func'] ?? null;
 		
 		switch($metric_func) {
-			case 'count':
-				$metric_field = null;
+			case 'sum':
+			case 'avg':
+			case 'min':
+			case 'max':
+				$metric_field = $fields[$params['metric_field'] ?? ''] ?? null;
+				
+				// Only numeric fields can be aggregated, as in the widget config
+				if(!$metric_field || Model_CustomField::TYPE_NUMBER != $metric_field->type)
+					return false;
 				break;
 				
 			default:
-				@$metric_field = $fields[$params['metric_field']];
+				$metric_field = null;
 				break;
 		}
 		
@@ -278,7 +285,11 @@ class WorkspaceWidgetDatasource_WorklistSeries extends Extension_WorkspaceWidget
 				break;
 					
 			default:
-				@$xaxis_field = $fields[$params['xaxis_field']];
+				$xaxis_field = $fields[$params['xaxis_field'] ?? ''] ?? null;
+				
+				// Only date or numeric fields can be an x-axis, as in the widget config
+				if($xaxis_field && !in_array($xaxis_field->type, [Model_CustomField::TYPE_DATE, Model_CustomField::TYPE_NUMBER], true))
+					return false;
 				break;
 		}
 		
@@ -291,7 +302,11 @@ class WorkspaceWidgetDatasource_WorklistSeries extends Extension_WorkspaceWidget
 					break;
 					
 				default:
-					@$yaxis_field = $fields[$params['yaxis_field']];
+					$yaxis_field = $fields[$params['yaxis_field'] ?? ''] ?? null;
+					
+					// Only numeric fields can be aggregated, as in the widget config
+					if($yaxis_field && Model_CustomField::TYPE_NUMBER != $yaxis_field->type)
+						return false;
 					
 					if(empty($yaxis_field)) {
 						$yaxis_func = 'count';

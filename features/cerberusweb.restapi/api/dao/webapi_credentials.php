@@ -370,7 +370,6 @@ class SearchFields_WebApiCredentials extends DevblocksSearchFields {
 	const ID = 'w_id';
 	const NAME = 'w_name';
 	const PARAMS_JSON = 'w_params_json';
-	const SECRET_KEY = 'w_secret_key';
 	const UPDATED_AT = 'w_updated_at';
 	const WORKER_ID = 'w_worker_id';
 	
@@ -451,7 +450,6 @@ class SearchFields_WebApiCredentials extends DevblocksSearchFields {
 			self::UPDATED_AT => new DevblocksSearchField(self::UPDATED_AT, 'webapi_credentials', 'updated_at', $translate->_('common.updated'), Model_CustomField::TYPE_DATE, true),
 			self::WORKER_ID => new DevblocksSearchField(self::WORKER_ID, 'webapi_credentials', 'worker_id', $translate->_('common.worker'), Model_CustomField::TYPE_WORKER, true),
 			self::ACCESS_KEY => new DevblocksSearchField(self::ACCESS_KEY, 'webapi_credentials', 'access_key', $translate->_('dao.webapi_credentials.access_key'), Model_CustomField::TYPE_SINGLE_LINE, true),
-			self::SECRET_KEY => new DevblocksSearchField(self::SECRET_KEY, 'webapi_credentials', 'secret_key', $translate->_('dao.webapi_credentials.secret_key'), Model_CustomField::TYPE_SINGLE_LINE, true),
 			self::PARAMS_JSON => new DevblocksSearchField(self::PARAMS_JSON, 'webapi_credentials', 'params_json', $translate->_('dao.webapi_credentials.params_json'), null, false),
 			
 			self::VIRTUAL_WORKER_SEARCH => new DevblocksSearchField(self::VIRTUAL_WORKER_SEARCH, '*', 'worker_search', null, null, false),
@@ -510,7 +508,6 @@ class View_WebApiCredentials extends C4_AbstractView implements IAbstractView_Qu
 		$this->addColumnsHidden([
 			SearchFields_WebApiCredentials::ID,
 			SearchFields_WebApiCredentials::PARAMS_JSON,
-			SearchFields_WebApiCredentials::SECRET_KEY,
 			SearchFields_WebApiCredentials::VIRTUAL_WORKER_SEARCH,
 		]);
 
@@ -678,7 +675,6 @@ class View_WebApiCredentials extends C4_AbstractView implements IAbstractView_Qu
 			case SearchFields_WebApiCredentials::ACCESS_KEY:
 			case SearchFields_WebApiCredentials::NAME:
 			case SearchFields_WebApiCredentials::PARAMS_JSON:
-			case SearchFields_WebApiCredentials::SECRET_KEY:
 				$criteria = $this->_doSetCriteriaString($field, $oper, $value);
 				break;
 				
