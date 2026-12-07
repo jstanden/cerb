@@ -444,8 +444,11 @@ class Cerb_HTMLPurifier_URIFilter_Email extends HTMLPurifier_URIFilter {
 		// Rewrite allowed URLs
 		
 		if($is_embedded) {
-			// Allow Cerb inline images
-			if (0 == strcasecmp($uri->host, $this->cerbUri->host)) {
+			// Allow Cerb inline images (never with dot segments or encoded dots/slashes in the path)
+			if (
+				0 == strcasecmp($uri->host, $this->cerbUri->host)
+				&& !preg_match('#(^|/)\.{1,2}(/|$)|%2e|%2f|%5c|\\\\#i', $uri->path ?? '')
+			) {
 				if (DevblocksPlatform::strStartsWith($uri->path, $this->cerbUri->path, false)) {
 					if (DevblocksPlatform::strStartsWith($uri->path, [$this->cerbFilesPath, $this->cerbUiImagePath], false)) {
 						return true;
