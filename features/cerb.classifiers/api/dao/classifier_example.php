@@ -138,6 +138,20 @@ class DAO_ClassifierExample extends Cerb_ORMHelper {
 			}
 		}
 		
+		// The classification must belong to the example's classifier
+		if(isset($fields[self::CLASSIFIER_ID]) || isset($fields[self::CLASS_ID])) {
+			$example = $id ? DAO_ClassifierExample::get($id) : null;
+			$classifier_id = intval($fields[self::CLASSIFIER_ID] ?? ($example->classifier_id ?? 0));
+			$class_id = intval($fields[self::CLASS_ID] ?? ($example->class_id ?? 0));
+			
+			if($class_id) {
+				if(!($class = DAO_ClassifierClass::get($class_id)) || $class->classifier_id != $classifier_id) {
+					$error = "The 'Classification' doesn't belong to the given 'Classifier'.";
+					return false;
+				}
+			}
+		}
+		
 		return true;
 	}
 	
