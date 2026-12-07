@@ -242,28 +242,13 @@ class Page_Profiles extends CerberusPageExtension {
 		$legacy_interactions = Event_GetInteractionsForWorker::getInteractionsByPointAndWorker('record:' . $context, $point_params, $active_worker);
 		
 		if($legacy_interactions) {
-			$url_writer = DevblocksPlatform::services()->url();
-			
-			$legacy_kata = "\n\nmenu/legacy:\n  tooltip: Legacy Chat Bots\n  icon: more\n  items:\n";
-			
-			foreach ($legacy_interactions as $interaction) {
-				$legacy_kata .= sprintf("    behavior/%s:\n      label: %s\n      id: %d\n      interaction: %s\n      image: %s\n      params:\n",
-					uniqid(),
-					$interaction['label'],
-					$interaction['behavior_id'],
-					$interaction['interaction'],
-					$url_writer->write(sprintf('c=avatars&context=bot&context_id=%d', $interaction['bot_id'])) . '?v=0',
-				);
-				
-				if ($interaction['params']) {
-					foreach ($interaction['params'] as $k => $v) {
-						$legacy_kata .= sprintf("        %s: %s\n",
-							$k,
-							$v
-						);
-					}
-				}
-			}
+			$legacy_kata = "\n\n" . DevblocksPlatform::services()->kata()->emit([
+				'menu/legacy' => [
+					'tooltip' => 'Legacy Chat Bots',
+					'icon' => 'more',
+					'items' => Event_GetInteractionsForWorker::getInteractionsAsToolbarItems($legacy_interactions),
+				],
+			]) . "\n";
 			
 			$toolbar_kata .= $legacy_kata;
 		}

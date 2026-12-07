@@ -44,6 +44,43 @@ class Event_GetInteractionsForWorker extends Extension_DevblocksEvent {
 		return true;
 	}
 	
+	/**
+	 * Encode legacy interactions as toolbar items. Behavior output is data, never KATA or a template.
+	 */
+	static function getInteractionsAsToolbarItems(array $interactions) : array {
+		$url_writer = DevblocksPlatform::services()->url();
+		$items = [];
+		
+		$as_text = fn($v) => new DevblocksKataRawString(str_replace(["\r", "\n"], ' ', strval($v)));
+		
+		foreach($interactions as $interaction) {
+			$params = [];
+			
+			if(is_array($interaction['params'] ?? null)) {
+				foreach($interaction['params'] as $k => $v) {
+					if(!is_scalar($v) || !preg_match('/^[a-zA-Z0-9_]+$/', strval($k)))
+						continue;
+					
+					$params[$k] = $as_text($v);
+				}
+			}
+			
+			$item = [
+				'label' => $as_text($interaction['label'] ?? ''),
+				'id' => intval($interaction['behavior_id'] ?? 0),
+				'interaction' => $as_text($interaction['interaction'] ?? ''),
+				'image' => $url_writer->write(sprintf('c=avatars&context=bot&context_id=%d', $interaction['bot_id'] ?? 0)) . '?v=0',
+			];
+			
+			if($params)
+				$item['params'] = $params;
+			
+			$items['behavior/' . uniqid()] = $item;
+		}
+		
+		return $items;
+	}
+	
 	static function getInteractionsByPointAndWorker($point, $point_params, $worker) {
 		if(!($point_params instanceof DevblocksDictionaryDelegate) && is_array($point_params))
 			$point_params = DevblocksDictionaryDelegate::instance($point_params);
