@@ -827,6 +827,10 @@ class Controller_UI extends DevblocksControllerExtension {
 		$data = DevblocksPlatform::services()->data();
 		$tpl_builder = DevblocksPlatform::services()->templateBuilder();
 		
+		// Only from the UI's own requests (a GET is otherwise free of the CSRF check)
+		if(!array_key_exists('csrf_token', $_SESSION) || !hash_equals($_SESSION['csrf_token'], strval($_SERVER['HTTP_X_CSRF_TOKEN'] ?? $_POST['_csrf_token'] ?? '')))
+			DevblocksPlatform::dieWithHttpError(null, 403);
+		
 		$data_query = DevblocksPlatform::importGPC($_REQUEST['q'] ?? null, 'string', '');
 		
 		$error = null;
