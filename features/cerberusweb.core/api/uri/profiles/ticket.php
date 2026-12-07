@@ -1700,9 +1700,9 @@ EOD;
 		$last_action = new Model_TicketViewLastAction();
 		$last_action->action = Model_TicketViewLastAction::ACTION_WAITING;
 		
-		if(is_array($ticket_ids))
-			foreach($ticket_ids as $ticket_id) {
-				$last_action->ticket_ids[$ticket_id] = array(
+		if(is_array($models))
+			foreach($models as $model) {
+				$last_action->ticket_ids[$model->id] = array(
 					DAO_Ticket::STATUS_ID => Model_Ticket::STATUS_OPEN,
 				);
 			}
@@ -1852,10 +1852,19 @@ EOD;
 			return;
 		}
 		
-		if(is_array($last_action->ticket_ids) && !empty($last_action->ticket_ids))
+		if(is_array($last_action->ticket_ids) && !empty($last_action->ticket_ids)) {
+			$active_worker = CerberusApplication::getActiveWorker();
+			$models = DAO_Ticket::getIds(array_keys($last_action->ticket_ids));
+			$writeable = Context_Ticket::isWriteableByActor($models, $active_worker);
+			
 			foreach($last_action->ticket_ids as $ticket_id => $fields) {
+				// Only undo changes on tickets the worker can still modify
+				if(!($writeable[$ticket_id] ?? false))
+					continue;
+				
 				DAO_Ticket::update($ticket_id, $fields);
 			}
+		}
 		
 		$visit = CerberusApplication::getVisit();
 		$visit->set(CerberusVisit::KEY_VIEW_LAST_ACTION, null);
