@@ -1753,6 +1753,10 @@ abstract class Extension_DevblocksEvent extends DevblocksExtension {
 						$cache->save($snippet, $cache_key, [], 0, true);
 					}
 					
+					// (ACL) Only snippets the bot can read
+					if(!Context_Snippet::isReadableByActor($snippet, $trigger->getBot()))
+						return;
+					
 					if(empty($var))
 						return;
 					
