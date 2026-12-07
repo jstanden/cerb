@@ -133,8 +133,33 @@ class BotAction_ScheduleInteractionProactive extends Extension_DevblocksEventAct
 		$on_result = DevblocksEventHelper::onContexts($on, $event->getValuesContexts($trigger), $dict);
 		$on_objects = $on_result['objects'] ?? null;
 		
+		if(!($bot = $trigger->getBot()))
+			return;
+		
+		$is_admin_bot = CerberusContexts::isActorAnAdmin($bot);
+		
+		// (ACL) Non-admin bots can only start their own behaviors
+		if(!$is_admin_bot) {
+			if(!($behavior = DAO_TriggerEvent::get(intval($behavior_id))) || $behavior->bot_id != $bot->id)
+				return;
+		}
+		
+		// (ACL) Non-admin bots can only interact with their owner (a worker, or a group's members)
+		$allowed_worker_ids = null;
+		
+		if(!$is_admin_bot) {
+			$allowed_worker_ids = match($bot->owner_context) {
+				CerberusContexts::CONTEXT_WORKER => [$bot->owner_context_id => true],
+				CerberusContexts::CONTEXT_GROUP => DAO_Group::getRosters()[$bot->owner_context_id] ?? [],
+				default => [],
+			};
+		}
+		
 		if(is_array($on_objects))
 		foreach($on_objects as $on_object) {
+			if(is_array($allowed_worker_ids) && !array_key_exists($on_object->id, $allowed_worker_ids))
+				continue;
+			
 			// Create the notification
 			DAO_BotInteractionProactive::create($on_object->id, $behavior_id, $interaction, $interaction_params, $trigger->bot_id, $expires_at, $run_at);
 		}
