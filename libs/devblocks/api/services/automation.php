@@ -13,6 +13,14 @@ class Exception_DevblocksAutomationError extends Exception_Devblocks {
 
 class _DevblocksAutomationService {
 	private static $_instance = null;
+	private static int $_executing_depth = 0;
+	
+	/**
+	 * Whether an automation script (only editable by administrators) is running right now.
+	 */
+	static function isExecuting() : bool {
+		return self::$_executing_depth > 0;
+	}
 	
 	static function getInstance() {
 		if(is_null(self::$_instance))
@@ -345,6 +353,8 @@ class _DevblocksAutomationService {
 		$error = null;
 		$is_simulate = array_key_exists('__simulate', $initial_state) && $initial_state['__simulate'];
 		
+		self::$_executing_depth++;
+		
 		try {
 			if(!($automation_script = DevblocksPlatform::services()->kata()->parse($automation->script, $error))) {
 				if(!$error)
@@ -403,6 +413,9 @@ class _DevblocksAutomationService {
 			}
 			
 			return false;
+			
+		} finally {
+			self::$_executing_depth--;
 		}
 	}
 	

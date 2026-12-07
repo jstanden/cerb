@@ -1604,6 +1604,10 @@ class _DevblocksTwigExtensions extends \Twig\Extension\AbstractExtension {
 	
 	// See: https://www.php.net/manual/en/function.dns-get-record.php
 	function function_dns_get_record($hostname, $type='any') {
+		// Only in automations (administrator-authored), never in worker or visitor templates
+		if(!class_exists('_DevblocksAutomationService', false) || !_DevblocksAutomationService::isExecuting())
+			return [];
+		
 		$type = DevblocksPlatform::strLower(strval($type));
 		
 		$type_map = [
