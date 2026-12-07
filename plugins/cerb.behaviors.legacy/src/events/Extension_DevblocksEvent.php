@@ -1915,6 +1915,10 @@ abstract class Extension_DevblocksEvent extends DevblocksExtension {
 						// Plugins
 						if(null != ($ext = DevblocksPlatform::getExtension($token, true))
 							&& $ext instanceof Extension_DevblocksEventAction) { /* @var $ext Extension_DevblocksEventAction */
+							// (ACL) Only actions the bot is allowed to use
+							if(!($bot = $trigger->getBot()) || !$bot->canUseAction($token))
+								return false;
+							
 							if($dry_run) {
 								if(method_exists($ext, 'simulate'))
 									$out = $ext->simulate($token, $trigger, $params, $dict);
