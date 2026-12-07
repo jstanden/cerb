@@ -983,6 +983,10 @@ class PageSection_ProfilesBot extends Extension_PageSection {
 					if(false == ($msg = @$params['message']))
 						break;
 					
+					// (ACL) Only admin-owned bots can respond with unfiltered HTML
+					if(in_array($params['format'] ?? '', ['html','markdown']) && !$this->_isAdminBotAction($params))
+						$msg = $this->_purifyBotHtml($msg);
+					
 					$tpl->assign('message', $msg);
 					$tpl->assign('format', $params['format'] ?? '');
 					$tpl->assign('style', $params['style'] ?? '');
@@ -1193,6 +1197,27 @@ class PageSection_ProfilesBot extends Extension_PageSection {
 		}
 		
 		return true;
+	}
+	
+	/**
+	 * Whether the behavior that produced this action belongs to a bot with administrator authority
+	 */
+	private function _isAdminBotAction(array $params) : bool {
+		if(!($trigger_id = intval($params['_trigger_id'] ?? 0)))
+			return false;
+		
+		if(!($trigger = DAO_TriggerEvent::get($trigger_id)))
+			return false;
+		
+		if(!($bot = $trigger->getBot()))
+			return false;
+		
+		return CerberusContexts::isActorAnAdmin($bot);
+	}
+	
+	private function _purifyBotHtml(string $html) : string {
+		$filter = new Cerb_HTMLPurifier_URIFilter_Email(true);
+		return DevblocksPlatform::purifyHTML($html, false, true, [$filter]);
 	}
 	
 	/**
@@ -1470,6 +1495,10 @@ class PageSection_ProfilesBot extends Extension_PageSection {
 					if(false == ($msg = @$params['message']))
 						break;
 					
+					// (ACL) Only admin-owned bots can send unfiltered HTML
+					if(in_array($params['format'] ?? '', ['html','markdown']) && !$this->_isAdminBotAction($params))
+						$msg = $this->_purifyBotHtml($msg);
+					
 					$delay_ms = DevblocksPlatform::intClamp(@$params['delay_ms'], 0, 10000);
 					
 					$tpl->assign('message', $msg);
@@ -1480,6 +1509,10 @@ class PageSection_ProfilesBot extends Extension_PageSection {
 				
 				case 'script.send':
 					if(false == ($script = @$params['script']))
+						break;
+					
+					// (ACL) Only admin-owned bots can send scripts
+					if(!$this->_isAdminBotAction($params))
 						break;
 					
 					$tpl->assign('script', $script);
