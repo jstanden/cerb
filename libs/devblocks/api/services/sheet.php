@@ -907,6 +907,8 @@ class _DevblocksSheetServiceTypes {
 								$icon_at = 'end';
 					}
 					
+					$url = DevblocksPlatform::strEscapeHtml($url);
+					
 					if($icon && $icon_at == 'start') {
 						$value .= sprintf('<a href="%s"%s>%s</a>',
 							$url,
@@ -1051,7 +1053,7 @@ class _DevblocksSheetServiceTypes {
 				);
 				
 			} else {
-				$value = $search_label;
+				$value = $is_label_escaped ? $search_label : DevblocksPlatform::strEscapeHtml($search_label);
 			}
 			
 			return $value;
