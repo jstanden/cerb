@@ -1411,6 +1411,9 @@ class DAO_CustomFieldValue extends Cerb_ORMHelper {
 		
 		elseif(!is_array($context_ids))
 			$context_ids = [$context_ids];
+		
+		// Record IDs are always integers, whatever the field type does with them
+		$context_ids = DevblocksPlatform::sanitizeArray($context_ids, 'int');
 
 		if(empty($context_ids))
 			return [];
