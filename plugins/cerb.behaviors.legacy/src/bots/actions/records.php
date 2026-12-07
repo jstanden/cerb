@@ -904,12 +904,17 @@ class BotAction_RecordSearch extends Extension_DevblocksEventAction {
 		$view->addParamsWithQuickSearch($query, true);
 		$view->view_columns = [];
 		
-		list($results, $total) = $view->getData();
+		// (ACL) Only search what the bot can read
+		$actor = $trigger->getBot();
+		
+		list($results, $total) = CerberusContexts::runWithGroupAclActor($actor, fn() => $view->getData());
 		
 		$ids = array_keys($results);
 		
 		if(empty($ids) || false == ($models = $dao_class::getIds($ids)))
 			return false;
+		
+		$models = CerberusContexts::filterModelsByActorReadable(get_class($context_ext), $models, $actor);
 		
 		if($object_placeholder) {
 			$total_placeholder = $object_placeholder . '__total';

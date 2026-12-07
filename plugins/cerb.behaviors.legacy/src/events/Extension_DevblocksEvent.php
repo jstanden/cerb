@@ -1704,7 +1704,8 @@ abstract class Extension_DevblocksEvent extends DevblocksExtension {
 					if($dry_run)
 						$out = $this->simulateAction($token, $trigger, $params, $dict);
 					else
-						DevblocksEventHelper::runActionGetWorklistMetric($params, $dict);
+						// (ACL) Only count what the bot can read
+						CerberusContexts::runWithGroupAclActor($trigger->getBot(), fn() => DevblocksEventHelper::runActionGetWorklistMetric($params, $dict));
 					break;
 				
 				case '_set_custom_var':

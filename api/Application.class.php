@@ -1932,6 +1932,57 @@ class CerberusContexts {
 
 	private static int $_group_acl_trusted_author_depth = 0;
 	private static int $_group_acl_bypass_depth = 0;
+	private static array $_group_acl_actor_scopes = [];
+	
+	/**
+	 * Run with the group ACL of an actor (e.g. a bot, as its owner), in addition to the active worker's.
+	 * Worklists, stats and data queries inside the callback only see groups the actor can read.
+	 */
+	public static function runWithGroupAclActor($actor, callable $fn) {
+		self::$_group_acl_actor_scopes[] = [
+			'actor' => $actor,
+			'group_ids' => self::_getGroupIdsReadableByActor($actor),
+		];
+		
+		try {
+			return $fn();
+		} finally {
+			array_pop(self::$_group_acl_actor_scopes);
+		}
+	}
+	
+	/**
+	 * The actor from the innermost runWithGroupAclActor() scope, if any.
+	 */
+	public static function getGroupAclActor() : mixed {
+		if(!self::$_group_acl_actor_scopes)
+			return null;
+		
+		return end(self::$_group_acl_actor_scopes)['actor'];
+	}
+	
+	/**
+	 * Group IDs whose tickets the actor can read, or null when unrestricted.
+	 * Mirrors Context_Ticket::isReadableByActor().
+	 */
+	private static function _getGroupIdsReadableByActor($actor) : ?array {
+		if(!($actor = self::polymorphActorToDictionary($actor)))
+			return [];
+		
+		if(self::isActorAnAdmin($actor))
+			return null;
+		
+		$rosters = DAO_Group::getRosters();
+		
+		return array_keys(array_filter(
+			DAO_Group::getAll(),
+			fn($group) => !$group->is_private || match($actor->_context) {
+				CerberusContexts::CONTEXT_GROUP => $group->id == $actor->id,
+				CerberusContexts::CONTEXT_WORKER => array_key_exists($actor->id, $rosters[$group->id] ?? []),
+				default => false,
+			}
+		));
+	}
 	
 	/**
 	 * Render a widget as its author. When the author is privileged (an admin, or admin-only
@@ -2016,7 +2067,7 @@ class CerberusContexts {
 	 * the worker belongs to. Returns null when no restriction applies.
 	 */
 	public static function getGroupAclParamForWorker(string $context, ?Model_Worker $worker) : ?DevblocksSearchCriteria {
-		if(!$worker || $worker->is_superuser || self::isGroupAclBypassed())
+		if(self::isGroupAclBypassed())
 			return null;
 		
 		$field_key = match($context) {
@@ -2028,12 +2079,28 @@ class CerberusContexts {
 		if(!$field_key)
 			return null;
 		
-		$memberships = $worker->getMemberships();
+		// null is unrestricted
+		$group_ids = null;
 		
-		$group_ids = array_keys(array_filter(
-			DAO_Group::getAll(),
-			fn($group) => !$group->is_private || array_key_exists($group->id, $memberships)
-		));
+		if($worker && !$worker->is_superuser) {
+			$memberships = $worker->getMemberships();
+			
+			$group_ids = array_keys(array_filter(
+				DAO_Group::getAll(),
+				fn($group) => !$group->is_private || array_key_exists($group->id, $memberships)
+			));
+		}
+		
+		// Also limit to the scoped actor (e.g. a bot's owner)
+		if(self::$_group_acl_actor_scopes && null !== ($scope_group_ids = end(self::$_group_acl_actor_scopes)['group_ids'])) {
+			$group_ids = is_null($group_ids)
+				? $scope_group_ids
+				: array_values(array_intersect($group_ids, $scope_group_ids))
+				;
+		}
+		
+		if(is_null($group_ids))
+			return null;
 		
 		return new DevblocksSearchCriteria(
 			$field_key,

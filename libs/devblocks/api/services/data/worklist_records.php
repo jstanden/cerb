@@ -240,6 +240,10 @@ class _DevblocksDataProviderWorklistRecords extends _DevblocksDataProvider {
 		if(($active_worker = CerberusApplication::getActiveWorker()) && !$active_worker->is_superuser)
 			$models = CerberusContexts::filterModelsByActorReadable(get_class($context_ext), $models, $active_worker);
 		
+		// (ACL) ...and the scoped actor (e.g. a bot's owner)
+		if(($acl_actor = CerberusContexts::getGroupAclActor()))
+			$models = CerberusContexts::filterModelsByActorReadable(get_class($context_ext), $models, $acl_actor);
+		
 		$dicts = DevblocksDictionaryDelegate::getDictionariesFromModels($models, $context_ext->id, $chart_model['expand']);
 		
 		$chart_model['data'] = $dicts;
