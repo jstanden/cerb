@@ -85,7 +85,8 @@ class WorkspaceTab_Worklists extends Extension_WorkspaceTab {
 		// Reorder worklists, rename lists, on workspace
 		if(is_array($ids) && !empty($ids)) {
 			foreach($ids as $idx => $id) {
-				if(null == (DAO_WorkspaceList::get($id)))
+				// Only worklists on this tab
+				if(null == ($worklist = DAO_WorkspaceList::get($id)) || $worklist->workspace_tab_id != $tab->id)
 					continue;
 				
 				$worklist_name = $names[$idx];
