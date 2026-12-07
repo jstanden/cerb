@@ -250,6 +250,12 @@ class PageSection_ProfilesConnectedService extends Extension_PageSection {
 	}
 	
 	private function _profileAction_getExtensionParams() {
+		$active_worker = CerberusApplication::getActiveWorker();
+		
+		// Connected services are only managed by administrators
+		if(!$active_worker || !$active_worker->is_superuser)
+			DevblocksPlatform::dieWithHttpError(null, 403);
+		
 		$extension_id = DevblocksPlatform::importGPC($_REQUEST['id'] ?? null, 'string','');
 		
 		if(!$extension_id || false == ($ext = Extension_ConnectedServiceProvider::get($extension_id)))
@@ -262,6 +268,12 @@ class PageSection_ProfilesConnectedService extends Extension_PageSection {
 	private function _profileAction_invoke() {
 		if('POST' != DevblocksPlatform::getHttpMethod())
 			DevblocksPlatform::dieWithHttpError(null, 405);
+		
+		$active_worker = CerberusApplication::getActiveWorker();
+		
+		// Connected services are only managed by administrators, and provider actions can make server-side requests
+		if(!$active_worker || !$active_worker->is_superuser)
+			DevblocksPlatform::dieWithHttpError(null, 403);
 		
 		$extension_id = DevblocksPlatform::importGPC($_POST['id'] ?? null, 'string','');
 		$service_action = DevblocksPlatform::importGPC($_POST['service_action'] ?? null, 'string','');
