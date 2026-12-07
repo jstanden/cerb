@@ -199,6 +199,13 @@ class AutomationTrigger_RecordChanged extends Extension_AutomationTrigger {
 		$event_model = null;
 		
 		if ($behavior->event_point == Event_RecordChanged::ID) {
+			// This event runs on every record, so only bots administrators control may handle it
+			if (
+				!($behavior_bot = $behavior->getBot())
+				|| !in_array($behavior_bot->owner_context, [CerberusContexts::CONTEXT_APPLICATION, CerberusContexts::CONTEXT_ROLE])
+			)
+				return false;
+			
 			$event_model_params = [
 				'context' => $dict->get('record__context'),
 				'new_model' => $new_model,
