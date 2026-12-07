@@ -241,6 +241,9 @@ class PageSection_ProfilesSnippet extends Extension_PageSection {
 					break;
 			}
 		}
+		
+		// (ACL) Only records the worker can read
+		$values = CerberusContexts::filterDictionaryRecordsByActorReadable($values, $active_worker);
 
 		@$text = $tpl_builder->build($text, $values);
 		$tpl->assign('text', $text);
@@ -304,6 +307,9 @@ class PageSection_ProfilesSnippet extends Extension_PageSection {
 			$token_values[$v] =  (!empty($placeholder_default) ? $placeholder_default : ('{{' . $v . '}}'));
 			$token_labels[$v] =  $token_values[$v];
 		}
+		
+		// (ACL) Only records the worker can read
+		$token_values = CerberusContexts::filterDictionaryRecordsByActorReadable($token_values, $active_worker);
 		
 		// Tester
 		
