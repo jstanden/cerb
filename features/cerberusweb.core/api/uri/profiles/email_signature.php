@@ -174,6 +174,9 @@ class PageSection_ProfilesEmailSignature extends Extension_PageSection {
 	}
 	
 	private function _profileAction_preview() {
+		if('POST' != DevblocksPlatform::getHttpMethod())
+			DevblocksPlatform::dieWithHttpError(null, 405);
+		
 		$active_worker = CerberusApplication::getActiveWorker();
 		$tpl_builder = DevblocksPlatform::services()->templateBuilder();
 		$tpl = DevblocksPlatform::services()->template();

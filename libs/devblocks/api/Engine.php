@@ -685,8 +685,14 @@ abstract class DevblocksEngine {
 				$base_url_port = isset($base_url_parts['port']) ? (':' . $base_url_parts['port']) : '';
 				$base_url = DevblocksPlatform::strLower(sprintf("%s://%s%s/", $base_url_parts['scheme'], $base_url_parts['host'], $base_url_port));
 				
-				// Always compare the origin on non-GET, Ajax, or when adding controller/action to the URL
-				if('GET' != $http_method || $request->is_ajax || array_key_exists('c', $_REQUEST) || array_key_exists('a', $_REQUEST)) {
+				// Always compare the origin on non-GET, Ajax, invoke routes, or when adding controller/action to the URL
+				if(
+					'GET' != $http_method
+					|| $request->is_ajax
+					|| array_key_exists('c', $_REQUEST)
+					|| array_key_exists('a', $_REQUEST)
+					|| DevblocksPlatform::strStartsWith(strval($request->path[1] ?? ''), 'invoke')
+				) {
 					if ($origin) {
 						// If origin doesn't match, freak out
 						if ($base_url != (rtrim($origin, '/') . '/')) {
