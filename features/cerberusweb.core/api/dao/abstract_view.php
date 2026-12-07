@@ -546,17 +546,8 @@ abstract class C4_AbstractView {
 			return false;
 		}
 		
-		// Replace placeholders
-
-		$tpl_builder = DevblocksPlatform::services()->templateBuilder();
-		$dict = new DevblocksDictionaryDelegate($this->getPlaceholderValues());
-		$query = $tpl_builder->build($query, $dict);
-		
-		// Show syntax errors
-		if(false === $query) {
-			$error = 'Syntax error: ' . $tpl_builder->getLastError();
-			return false;
-		}
+		// Replace placeholders (never a template: search text is often untrusted input)
+		$query = self::substitutePlaceholders($query ?? '', $this->getPlaceholderValues() ?: []);
 		
 		// Get fields
 		
@@ -1019,35 +1010,48 @@ abstract class C4_AbstractView {
 		return $this->_placeholderValues;
 	}
 	
+	/**
+	 * Substitute `{{name}}` worklist placeholders (e.g. `{{current_worker_id}}`) with their values.
+	 * Search text and filter values can come from visitors, email, and bindings, so they are
+	 * never rendered as templates.
+	 */
+	static function substitutePlaceholders(string $text, array $placeholder_values) : string {
+		if(!str_contains($text, '{{'))
+			return $text;
+		
+		return preg_replace_callback('/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/', function($matches) use ($placeholder_values) {
+			$value = $placeholder_values[$matches[1]] ?? '';
+			
+			if(is_array($value))
+				return implode(',', array_filter($value, 'is_scalar'));
+			
+			return is_scalar($value) ? strval($value) : '';
+		}, $text);
+	}
+	
 	protected static function _translatePlaceholders(&$param, $key, $args) {
 		if(!is_a($param, 'DevblocksSearchCriteria'))
 			return;
-
-		$param_key = $param->field;
-		settype($param_key, 'string');
-
-		$tpl_builder = DevblocksPlatform::services()->templateBuilder();
-
+		
+		$placeholder_values = $args['placeholder_values'] ?? [];
+		
+		if(!is_array($placeholder_values))
+			$placeholder_values = [];
+		
 		if(is_string($param->value)) {
-			if(false !== ($value = $tpl_builder->build($param->value, $args['placeholder_values']))) {
-				$param->value = $value;
-			}
+			$param->value = self::substitutePlaceholders($param->value, $placeholder_values);
 			
 		} elseif(is_array($param->value)) {
 			foreach($param->value as $k => $v) {
 				if(is_string($v)) {
-					if(false !== ($value = $tpl_builder->build($v, $args['placeholder_values']))) {
-						$param->value[$k] = $value;
-					}
+					$param->value[$k] = self::substitutePlaceholders($v, $placeholder_values);
 					
 				} elseif(is_array($v)) {
 					foreach($v as $idx => $nested_v) {
 						if(!is_string($nested_v))
 							continue;
 						
-						if(false !== ($value = $tpl_builder->build($nested_v, $args['placeholder_values']))) {
-							$param->value[$k][$idx] = $value;
-						}
+						$param->value[$k][$idx] = self::substitutePlaceholders($nested_v, $placeholder_values);
 					}
 				}
 			}
