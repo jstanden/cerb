@@ -1296,6 +1296,10 @@ class PageSection_InternalRecords extends Extension_PageSection {
 			if(!$dao_class::onBeforeUpdateByActor($active_worker, $dao_fields, $target_id, $error))
 				throw new Exception_DevblocksValidationError($error);
 			
+			if(method_exists($dao_class, 'onBeforeMergeByActor'))
+				if(!$dao_class::onBeforeMergeByActor($active_worker, $source_ids, $target_id, $error))
+					throw new Exception_DevblocksValidationError($error);
+			
 			if($DEBUG) {
 				var_dump($dao_fields);
 				var_dump($custom_fields);
