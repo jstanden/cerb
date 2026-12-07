@@ -3,7 +3,7 @@
 	{if empty($node)}
 		<li data-cerb-action="edit_behavior" data-icon="pen"><a class="cerb-peek-trigger" data-context="{CerberusContexts::CONTEXT_BEHAVIOR}" data-context-id="{$trigger_id}" data-edit="true">Edit Behavior</a></li>
 		<li data-cerb-action="edit_history" data-icon="history">Edit History</li>
-		<li data-cerb-action="simulate_tree" data-icon="play">Simulate Behavior</li>
+		{if $active_worker->is_superuser}<li data-cerb-action="simulate_tree" data-icon="play">Simulate Behavior</li>{/if}
 		<li data-cerb-action="export_tree" data-icon="upload">Export Behavior</li>
 		<li data-cerb-action="reorder_tree" data-icon="sort-asc">Reorder</li>
 	{else}

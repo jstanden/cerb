@@ -163,7 +163,7 @@
 	{else}
 		<button type="button" class="cerb-ui-button cerb-u-anim-group" data-cerb-button="save-close"><span class="cerb-icons cerb-icon-circle-ok cerb-u-anim-pulse-hover"></span> {'common.save_and_close'|devblocks_translate|capitalize}</button>
 		<button type="button" class="cerb-ui-button cerb-ui-button--subtle" data-cerb-button="save-continue"><span class="cerb-icons cerb-icon-circle-arrow-right"></span> {'common.save_and_continue'|devblocks_translate|capitalize}</button>
-		<button type="button" class="cerb-ui-button cerb-ui-button--subtle" data-cerb-button="simulator"><span class="cerb-icons cerb-icon-gear"></span> Simulator</button>
+		{if $active_worker->is_superuser}<button type="button" class="cerb-ui-button cerb-ui-button--subtle" data-cerb-button="simulator"><span class="cerb-icons cerb-icon-gear"></span> Simulator</button>{/if}
 		<button type="button" class="cerb-ui-button cerb-ui-button--subtle delete-prompt"><span class="cerb-icons cerb-icon-trash"></span> {'common.delete'|devblocks_translate|capitalize}</button>
 	{/if}
 </div>
