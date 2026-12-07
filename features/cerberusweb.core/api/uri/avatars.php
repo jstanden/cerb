@@ -103,6 +103,7 @@ class Controller_Avatars extends DevblocksControllerExtension {
 			->setHeader('Cache-control', 'max-age=86400', true) // 24 hours // , must-revalidate
 			->setHeader('Content-Length', $avatar->storage_size)
 			->setHeader('Content-Type', $avatar->content_type)
+			->setHeader('Content-Security-Policy', "default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox")
 			->setHeader('Expires', gmdate('D, d M Y H:i:s',time()+86400) . ' GMT') // 2 hours
 			->setHeader('Pragma', 'cache')
 		;

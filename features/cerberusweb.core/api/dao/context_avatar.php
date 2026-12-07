@@ -138,6 +138,12 @@ class DAO_ContextAvatar extends Cerb_ORMHelper {
 
 				if(!($imagedata = base64_decode(substr($imagedata, strlen('image/svg+xml;base64,')))))
 					return false;
+				
+				$sanitizer = new \enshrined\svgSanitize\Sanitizer();
+				$sanitizer->removeRemoteReferences(true);
+				
+				if(!($imagedata = $sanitizer->sanitize($imagedata)))
+					return false;
 
 			// If we don't know what it is, fail.
 			} else {
