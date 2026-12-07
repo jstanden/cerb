@@ -806,7 +806,16 @@ class DAO_CustomFieldValue extends Cerb_ORMHelper {
 		// Remove custom fieldsets upon request
 		
 		// If we have a request variable hint about removing fieldsets, do that now
-		$param = DevblocksPlatform::importGPC($_REQUEST['custom_fieldset_deletes'] ?? null, 'array', []);
+		// Only from a worker who can modify the record (e.g. not a portal visitor)
+		$param = [];
+		
+		if(
+			array_key_exists('custom_fieldset_deletes', $_REQUEST)
+			&& ($active_worker = CerberusApplication::getActiveWorker())
+			&& CerberusContexts::isWriteableByActor($context, $context_id, $active_worker)
+		) {
+			$param = DevblocksPlatform::importGPC($_REQUEST['custom_fieldset_deletes'] ?? null, 'array', []);
+		}
 		
 		// Which fieldsets are we deleting?
 		$remove_fieldset_ids = array_flip(array_filter($param, function($d) {
