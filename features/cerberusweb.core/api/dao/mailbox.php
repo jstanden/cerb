@@ -386,7 +386,6 @@ class DAO_Mailbox extends Cerb_ORMHelper {
 			"mailbox.protocol as %s, ".
 			"mailbox.host as %s, ".
 			"mailbox.username as %s, ".
-			"mailbox.password as %s, ".
 			"mailbox.port as %s, ".
 			"mailbox.num_fails as %s, ".
 			"mailbox.delay_until as %s, ".
@@ -401,7 +400,6 @@ class DAO_Mailbox extends Cerb_ORMHelper {
 				SearchFields_Mailbox::PROTOCOL,
 				SearchFields_Mailbox::HOST,
 				SearchFields_Mailbox::USERNAME,
-				SearchFields_Mailbox::PASSWORD,
 				SearchFields_Mailbox::PORT,
 				SearchFields_Mailbox::NUM_FAILS,
 				SearchFields_Mailbox::DELAY_UNTIL,
@@ -583,7 +581,6 @@ class SearchFields_Mailbox extends DevblocksSearchFields {
 	const MAX_MSG_SIZE_KB = 'p_max_msg_size_kb';
 	const NAME = 'p_name';
 	const NUM_FAILS = 'p_num_fails';
-	const PASSWORD = 'p_password';
 	const PORT = 'p_port';
 	const PROTOCOL = 'p_protocol';
 	const TIMEOUT_SECS = 'p_timeout_secs';
@@ -670,7 +667,6 @@ class SearchFields_Mailbox extends DevblocksSearchFields {
 			self::MAX_MSG_SIZE_KB => new DevblocksSearchField(self::MAX_MSG_SIZE_KB, 'mailbox', 'max_msg_size_kb', $translate->_('dao.mailbox.max_msg_size_kb'), Model_CustomField::TYPE_NUMBER, true),
 			self::NAME => new DevblocksSearchField(self::NAME, 'mailbox', 'name', $translate->_('common.name'), Model_CustomField::TYPE_SINGLE_LINE, true),
 			self::NUM_FAILS => new DevblocksSearchField(self::NUM_FAILS, 'mailbox', 'num_fails', $translate->_('dao.mailbox.num_fails'), Model_CustomField::TYPE_NUMBER, true),
-			self::PASSWORD => new DevblocksSearchField(self::PASSWORD, 'mailbox', 'password', $translate->_('common.password'), Model_CustomField::TYPE_SINGLE_LINE, true),
 			self::PORT => new DevblocksSearchField(self::PORT, 'mailbox', 'port', $translate->_('dao.mailbox.port'), Model_CustomField::TYPE_NUMBER, true),
 			self::PROTOCOL => new DevblocksSearchField(self::PROTOCOL, 'mailbox', 'protocol', $translate->_('dao.mailbox.protocol'), Model_CustomField::TYPE_SINGLE_LINE, true),
 			self::TIMEOUT_SECS => new DevblocksSearchField(self::TIMEOUT_SECS, 'mailbox', 'timeout_secs', $translate->_('dao.mailbox.timeout_secs'), Model_CustomField::TYPE_NUMBER, true),
@@ -720,7 +716,6 @@ class View_Mailbox extends C4_AbstractView implements IAbstractView_Subtotals, I
 		);
 
 		$this->addColumnsHidden(array(
-			SearchFields_Mailbox::PASSWORD,
 			SearchFields_Mailbox::VIRTUAL_CONTEXT_LINK,
 			SearchFields_Mailbox::VIRTUAL_HAS_FIELDSET,
 			SearchFields_Mailbox::VIRTUAL_WATCHERS,
@@ -1000,7 +995,6 @@ class View_Mailbox extends C4_AbstractView implements IAbstractView_Subtotals, I
 			case SearchFields_Mailbox::PROTOCOL:
 			case SearchFields_Mailbox::HOST:
 			case SearchFields_Mailbox::USERNAME:
-			case SearchFields_Mailbox::PASSWORD:
 				$criteria = $this->_doSetCriteriaString($field, $oper, $value);
 				break;
 

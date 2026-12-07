@@ -291,14 +291,12 @@ class DAO_MailTransport extends Cerb_ORMHelper {
 			"mail_transport.name as %s, ".
 			"mail_transport.extension_id as %s, ".
 			"mail_transport.created_at as %s, ".
-			"mail_transport.updated_at as %s, ".
-			"mail_transport.params_json as %s ",
+			"mail_transport.updated_at as %s ",
 				SearchFields_MailTransport::ID,
 				SearchFields_MailTransport::NAME,
 				SearchFields_MailTransport::EXTENSION_ID,
 				SearchFields_MailTransport::CREATED_AT,
-				SearchFields_MailTransport::UPDATED_AT,
-				SearchFields_MailTransport::PARAMS_JSON
+				SearchFields_MailTransport::UPDATED_AT
 			);
 			
 		$join_sql = "FROM mail_transport ";
@@ -361,7 +359,6 @@ class SearchFields_MailTransport extends DevblocksSearchFields {
 	const EXTENSION_ID = 'm_extension_id';
 	const ID = 'm_id';
 	const NAME = 'm_name';
-	const PARAMS_JSON = 'm_params_json';
 	const UPDATED_AT = 'm_updated_at';
 
 	const VIRTUAL_CONTEXT_LINK = '*_context_link';
@@ -448,7 +445,6 @@ class SearchFields_MailTransport extends DevblocksSearchFields {
 			self::EXTENSION_ID => new DevblocksSearchField(self::EXTENSION_ID, 'mail_transport', 'extension_id', $translate->_('common.extension'), Model_CustomField::TYPE_SINGLE_LINE, true),
 			self::CREATED_AT => new DevblocksSearchField(self::CREATED_AT, 'mail_transport', 'created_at', $translate->_('common.created'), Model_CustomField::TYPE_DATE, true),
 			self::UPDATED_AT => new DevblocksSearchField(self::UPDATED_AT, 'mail_transport', 'updated_at', $translate->_('common.updated'), Model_CustomField::TYPE_DATE, true),
-			self::PARAMS_JSON => new DevblocksSearchField(self::PARAMS_JSON, 'mail_transport', 'params_json', null, null, false),
 
 			self::VIRTUAL_CONTEXT_LINK => new DevblocksSearchField(self::VIRTUAL_CONTEXT_LINK, '*', 'context_link', $translate->_('common.links'), null, false),
 			self::VIRTUAL_HAS_FIELDSET => new DevblocksSearchField(self::VIRTUAL_HAS_FIELDSET, '*', 'has_fieldset', $translate->_('common.fieldset'), null, false),
@@ -504,7 +500,6 @@ class View_MailTransport extends C4_AbstractView implements IAbstractView_Subtot
 		);
 
 		$this->addColumnsHidden(array(
-			SearchFields_MailTransport::PARAMS_JSON,
 			SearchFields_MailTransport::VIRTUAL_CONTEXT_LINK,
 			SearchFields_MailTransport::VIRTUAL_HAS_FIELDSET,
 			SearchFields_MailTransport::VIRTUAL_WATCHERS,
