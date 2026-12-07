@@ -282,6 +282,9 @@ class PageSection_ProfilesSnippet extends Extension_PageSection {
 	}
 	
 	private function _profileAction_test() {
+		if('POST' != DevblocksPlatform::getHttpMethod())
+			DevblocksPlatform::dieWithHttpError(null, 405);
+		
 		$tpl_builder = DevblocksPlatform::services()->templateBuilder();
 		$active_worker = CerberusApplication::getActiveWorker();
 		

@@ -170,6 +170,9 @@ class PageSection_ProfilesKbArticle extends Extension_PageSection {
 	}
 	
 	private function _profileAction_preview() {
+		if('POST' != DevblocksPlatform::getHttpMethod())
+			DevblocksPlatform::dieWithHttpError(null, 405);
+		
 		$tpl = DevblocksPlatform::services()->template();
 		$tpl_builder = DevblocksPlatform::services()->templateBuilder();
 		
