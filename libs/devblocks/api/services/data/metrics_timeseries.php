@@ -677,7 +677,7 @@ class _DevblocksDataProviderMetricsTimeseries extends _DevblocksDataProvider {
 							
 							$sql_wheres[] = sprintf('%s IN (%s)',
 								$db->escape($dim_key),
-								str_replace('%', '%%', $sql_subquery)
+								$sql_subquery
 							);
 							
 						// Error on unknown filter operators
@@ -743,7 +743,7 @@ class _DevblocksDataProviderMetricsTimeseries extends _DevblocksDataProvider {
 			$granularity,
 			$range['from_ts'] ?? 0,
 			$range['to_ts'] ?? 0,
-			$sql_wheres ? ('AND ' . implode(' AND ', $sql_wheres)) : '',
+			'%s',
 			'%s',
 			'%s'
 		);
@@ -805,10 +805,12 @@ class _DevblocksDataProviderMetricsTimeseries extends _DevblocksDataProvider {
 			}
 		}
 		
+		// Filter values are only ever passed as arguments, never as part of the format string
 		$sql = sprintf($sql,
 			($sql_outer_start ? sprintf("SELECT %s FROM (", $sql_outer_start) : ''),
 			$sql_select_keys,
 			$sql_select_func,
+			$sql_wheres ? ('AND ' . implode(' AND ', $sql_wheres)) : '',
 			$sql_group_by,
 			($sql_outer_end ? sprintf(") AS metric_agg GROUP BY %s", $sql_outer_end) : '')
 		);
