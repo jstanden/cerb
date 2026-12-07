@@ -67,6 +67,7 @@ class UmScAvatarController extends Extension_UmScController {
 			->setHeader('Cache-Control', 'max-age=7200', true) // 2 hours // , must-revalidate
 			->setHeader('Content-Length', intval($avatar->storage_size))
 			->setHeader('Content-Type', $avatar->content_type)
+			->setHeader('Content-Security-Policy', "default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox")
 			->setHeader('Expires', gmdate('D, d M Y H:i:s',time()+7200) . ' GMT') // 2 hours
 			->setHeader('Pragma', 'cache')
 		;
