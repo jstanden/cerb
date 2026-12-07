@@ -2,7 +2,7 @@
 <ul id="{$menu_id}" class="cerb-popupmenu cerb-float" style="display:block;">
 	{if empty($node)}
 		<li><a class="cerb-peek-trigger" data-context="{CerberusContexts::CONTEXT_BEHAVIOR}" data-context-id="{$trigger_id}" data-edit="true">Edit Behavior</a></li>
-		<li><a data-cerb-action="simulate_tree">Simulate Behavior</a></li>
+		{if $active_worker->is_superuser}<li><a data-cerb-action="simulate_tree">Simulate Behavior</a></li>{/if}
 		<li><a data-cerb-action="export_tree">Export Behavior</a></li>
 		<li><a data-cerb-action="reorder_tree">Reorder</a></li>
 	{else}

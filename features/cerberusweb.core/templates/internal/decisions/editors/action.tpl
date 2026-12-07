@@ -147,7 +147,7 @@
 			{else}
 				<button type="button" data-cerb-button="save-close"><span class="glyphicons glyphicons-circle-ok"></span> {'common.save_and_close'|devblocks_translate|capitalize}</button>
 				<button type="button" data-cerb-button="save-continue"><span class="glyphicons glyphicons-circle-arrow-right"></span> {'common.save_and_continue'|devblocks_translate|capitalize}</button>
-				<button type="button" data-cerb-button="simulate"> <span class="glyphicons glyphicons-cogwheel"></span> Simulator</button>
+				{if $active_worker->is_superuser}<button type="button" data-cerb-button="simulate"> <span class="glyphicons glyphicons-cogwheel"></span> Simulator</button>{/if}
 				<button type="button" data-cerb-button="delete"><span class="glyphicons glyphicons-circle-remove"></span> {'common.delete'|devblocks_translate|capitalize}</button>
 			{/if}
 		</div>

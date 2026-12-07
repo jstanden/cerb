@@ -1306,6 +1306,10 @@ class PageSection_ProfilesBehavior extends Extension_PageSection {
 		if(!Context_TriggerEvent::isWriteableByActor($trigger, $active_worker))
 			DevblocksPlatform::dieWithHttpError(null, 403);
 		
+		// The simulator loads any record into the event, so it's limited to administrators
+		if(!$active_worker->is_superuser)
+			DevblocksPlatform::dieWithHttpError(null, 403);
+		
 		$tpl->assign('trigger', $trigger);
 		
 		if(null == ($ext_event = Extension_DevblocksEvent::get($trigger->event_point, true))) /* @var $ext_event Extension_DevblocksEvent */
@@ -1394,6 +1398,10 @@ class PageSection_ProfilesBehavior extends Extension_PageSection {
 			DevblocksPlatform::dieWithHttpError(null, 404);
 		
 		if(!Context_TriggerEvent::isWriteableByActor($trigger, $active_worker))
+			DevblocksPlatform::dieWithHttpError(null, 403);
+		
+		// The simulator loads any record into the event, so it's limited to administrators
+		if(!$active_worker->is_superuser)
 			DevblocksPlatform::dieWithHttpError(null, 403);
 		
 		$tpl->assign('trigger_id', $trigger_id);
@@ -1865,7 +1873,9 @@ class PageSection_ProfilesBehavior extends Extension_PageSection {
 			DevblocksPlatform::dieWithHttpError(null, 403);
 		
 		$event = $trigger->getEvent();
-		$event_model = $event->generateSampleEventModel($trigger);
+		
+		// A sample event loads a recent record from anywhere, so only administrators get one
+		$event_model = $active_worker->is_superuser ? $event->generateSampleEventModel($trigger) : null;
 		$event->setEvent($event_model, $trigger);
 		$values = $event->getValues();
 		
