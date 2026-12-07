@@ -197,10 +197,15 @@ class UmScApp extends Extension_CommunityPortal {
 		switch($module_uri) {
 			default:
 				$modules = $this->_getModules();
+				$visible_modules = $this->_getModules(true);
 				$controller = null;
 				
 				if(isset($modules[$module_uri])) {
 					$controller = $modules[$module_uri];
+					
+					// Configurable modules only handle requests when visible to this visitor
+					if($controller->hasOption('configurable') && !isset($visible_modules[$module_uri]))
+						$controller = null;
 				}
 				
 				array_unshift($stack, $module_uri);

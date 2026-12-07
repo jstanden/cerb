@@ -432,13 +432,22 @@ class UmScAccountController extends Extension_UmScController {
 			if(null == $active_contact)
 				throw new Exception("Your session has expired.");
 	
-			@$add_email = DevblocksPlatform::strLower(DevblocksPlatform::importGPC($_POST['add_email'],'string',''));
+			$add_email = DevblocksPlatform::importGPC($_POST['add_email'] ?? null,'string','');
 			
-			// Validate
-			$address_parsed = CerberusMail::parseRfcAddress($add_email);
+			// Validate: exactly one address
+			$invalid_addresses = [];
+			$addresses_parsed = CerberusMail::parseRfcAddresses($add_email, false, $invalid_addresses);
 			
-			if(!$add_email || !$address_parsed || !@$address_parsed['host'])
+			if(!is_array($addresses_parsed) || 1 != count($addresses_parsed) || $invalid_addresses)
 				throw new Exception("The email address you provided is invalid.");
+			
+			$address_parsed = reset($addresses_parsed);
+			
+			if(!is_array($address_parsed) || !($address_parsed['email'] ?? null) || !($address_parsed['host'] ?? null))
+				throw new Exception("The email address you provided is invalid.");
+			
+			// Only the normalized address is checked, stored, and mailed
+			$add_email = DevblocksPlatform::strLower($address_parsed['email']);
 	
 			// Is this address already assigned
 			if(null != ($address = DAO_Address::lookupAddress($add_email, false))) {
@@ -495,7 +504,7 @@ class UmScAccountController extends Extension_UmScController {
 		$umsession = ChPortalHelper::getSession();
 		$active_contact = $umsession->getActiveContact();
 		
-		$email = DevblocksPlatform::importGPC($_POST['email'] ?? null, 'string','');
+		$email = DevblocksPlatform::strLower(trim(DevblocksPlatform::importGPC($_POST['email'] ?? null, 'string','')));
 		$confirm = DevblocksPlatform::importGPC($_POST['confirm'] ?? null, 'string','');
 
 		try {
@@ -505,7 +514,7 @@ class UmScAccountController extends Extension_UmScController {
 			// Lookup the code by contact and address, not by what was typed, so a wrong guess counts against it
 			$code = DAO_ConfirmationCode::getByMeta('support_center.email.confirm', [
 				'contact_id' => intval($active_contact->id),
-				'email' => DevblocksPlatform::strLower($email),
+				'email' => $email,
 			]);
 			
 			if(!$code)
@@ -528,6 +537,14 @@ class UmScAccountController extends Extension_UmScController {
 			// Resolve the address only once the code is confirmed, so a wrong guess can't create one
 			if(null == ($address = DAO_Address::lookupAddress($code->meta['email'], true)))
 				throw new Exception("Your email address could not be registered.");
+			
+			// The resolved address must be exactly the one the code was sent to
+			if(0 != strcasecmp($address->email, $code->meta['email'] ?? '') || 0 != strcasecmp($address->email, $email))
+				throw new Exception("Your email address could not be registered.");
+			
+			// The address may have been claimed or banned since the code was sent
+			if($address->contact_id || $address->is_banned)
+				throw new Exception("The email address you provided is not available.");
 				
 			// Pass + associate
 			DAO_ConfirmationCode::delete($code->id);
