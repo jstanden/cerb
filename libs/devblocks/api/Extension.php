@@ -1954,8 +1954,10 @@ abstract class Extension_DevblocksContext extends DevblocksExtension implements 
 		}
 		
 		// If (0 == $context_id), we need to null out all the fields and return w/o queries
-		if(empty($context_id))
+		if(empty($context_id) || !is_numeric($context_id))
 			return $token_values;
+		
+		$context_id = intval($context_id);
 			
 		// If we weren't passed values
 		if(is_null($field_values)) {
