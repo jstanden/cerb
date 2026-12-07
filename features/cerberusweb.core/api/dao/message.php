@@ -241,6 +241,11 @@ class DAO_Message extends Cerb_ORMHelper {
 				
 				$file_id = $messages[$id]->html_attachment_id ?? 0;
 				
+				// Never overwrite a file shared with other records; give this message its own copy
+				if($file_id && !self::_isHtmlFileOnlyLinkedToMessages($file_id, $ids)) {
+					$file_id = 0;
+				}
+				
 				if(!$file_id) {
 					if(!$default_file_id) {
 						// Create an attachment record
@@ -264,6 +269,11 @@ class DAO_Message extends Cerb_ORMHelper {
 				}
 				
 				Storage_Attachments::put($file_id, $fields[self::_CONTENT_HTML]);
+				
+				DAO_Attachment::update($file_id, [
+					DAO_Attachment::STORAGE_SHA1HASH => sha1($fields[self::_CONTENT_HTML]),
+					DAO_Attachment::UPDATED => time(),
+				]);
 			}
 			
 			unset($fields[self::_CONTENT_HTML]);
@@ -294,11 +304,44 @@ class DAO_Message extends Cerb_ORMHelper {
 		}		
 	}
 	
+	private static function _isHtmlFileOnlyLinkedToMessages(int $file_id, array $message_ids) : bool {
+		$message_ids = DevblocksPlatform::sanitizeArray($message_ids, 'int');
+		
+		foreach(DAO_Attachment::getLinks($file_id) as $link_context => $link_context_ids) {
+			if(CerberusContexts::CONTEXT_MESSAGE != $link_context)
+				return false;
+			
+			if(array_diff(DevblocksPlatform::sanitizeArray($link_context_ids, 'int'), $message_ids))
+				return false;
+		}
+		
+		// Another message may also use this file for its HTML body
+		$db = DevblocksPlatform::services()->database();
+		
+		if($db->GetOneMaster(sprintf("SELECT COUNT(*) FROM message WHERE html_attachment_id = %d AND id NOT IN (%s)",
+			$file_id,
+			implode(',', $message_ids ?: [0])
+		)))
+			return false;
+		
+		return true;
+	}
+	
 	static public function onBeforeUpdateByActor($actor, &$fields, $id=null, &$error=null) {
 		$context = CerberusContexts::CONTEXT_MESSAGE;
 		
 		if(!self::_onBeforeUpdateByActorCheckContextPrivs($actor, $context, $id, $error))
 			return false;
+		
+		// The actor must be able to download a new HTML body file
+		if(array_key_exists(self::HTML_ATTACHMENT_ID, $fields) && ($html_file_id = intval($fields[self::HTML_ATTACHMENT_ID]))) {
+			$current_file_id = ($id && ($message = DAO_Message::get($id))) ? intval($message->html_attachment_id) : 0;
+			
+			if($html_file_id != $current_file_id && !Context_Attachment::filterDownloadableByActor([$html_file_id], $actor)) {
+				$error = "You do not have permission to use this file.";
+				return false;
+			}
+		}
 		
 		if(!$id && !isset($fields[self::TICKET_ID])) {
 			$error = "A 'ticket_id' is required.";
