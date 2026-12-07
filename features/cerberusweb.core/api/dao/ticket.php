@@ -6069,7 +6069,8 @@ class Context_Ticket extends Extension_DevblocksContext implements IDevblocksCon
 			 $macros = DAO_TriggerEvent::getReadableByActor(
 				 $active_worker,
 				 Event_MailBeforeUiComposeByWorker::ID,
-				 false
+				 false,
+				 true
 			 );
 			
 			 $scope = [

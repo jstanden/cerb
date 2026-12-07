@@ -743,7 +743,8 @@ class PageSection_ProfilesTicket extends Extension_PageSection {
 			$macros = DAO_TriggerEvent::getReadableByActor(
 				$active_worker,
 				Event_MailBeforeUiReplyByWorker::ID,
-				false
+				false,
+				true
 			);
 			
 			if(is_array($macros))

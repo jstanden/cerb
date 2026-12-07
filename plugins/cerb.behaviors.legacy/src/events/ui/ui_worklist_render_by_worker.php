@@ -336,6 +336,10 @@ class Event_UiWorklistRenderByWorker extends Extension_DevblocksEvent {
 	function runActionExtension($token, $trigger, $params, DevblocksDictionaryDelegate $dict) {
 		switch($token) {
 			case 'exec_jquery':
+				// (ACL) Only scripts from admin bots, or the worker's own bot
+				if(!$this->_canRunScriptForActiveWorker($trigger))
+					break;
+				
 				// Return the parsed script to the caller
 				$tpl_builder = DevblocksPlatform::services()->templateBuilder();
 				$dict->_caller_actions['jquery_scripts'][] = $tpl_builder->build($params['jquery_script'], $dict);

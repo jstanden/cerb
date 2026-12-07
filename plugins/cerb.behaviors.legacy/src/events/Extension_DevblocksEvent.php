@@ -204,6 +204,25 @@ abstract class Extension_DevblocksEvent extends DevblocksExtension {
 	}
 	
 	/**
+	 * Whether a behavior may run browser scripts in the active worker's session: only bots with
+	 * administrator authority, or a worker's own bot in that worker's session.
+	 *
+	 * @internal
+	 */
+	protected function _canRunScriptForActiveWorker(Model_TriggerEvent $trigger) : bool {
+		if(!($bot = $trigger->getBot()))
+			return false;
+		
+		if(CerberusContexts::isActorAnAdmin($bot))
+			return true;
+		
+		return CerberusContexts::CONTEXT_WORKER == $bot->owner_context
+			&& ($active_worker = CerberusApplication::getActiveWorker())
+			&& $active_worker->id == $bot->owner_context_id
+			;
+	}
+	
+	/**
 	 * @internal
 	 */
 	function getValues() {
