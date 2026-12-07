@@ -1773,8 +1773,13 @@ class DevblocksEventHelper {
 		$context_exts = Extension_DevblocksContext::getAll(false);
 		$tpl->assign('context_exts', $context_exts);
 		
-		if(false != (@$snippet_id = $params['snippet_id'])) {
-			$tpl->assign('snippet', DAO_Snippet::get($snippet_id));
+		// (ACL) Only snippets the current worker can read
+		if(
+			($snippet_id = $params['snippet_id'] ?? null)
+			&& ($snippet = DAO_Snippet::get($snippet_id))
+			&& Context_Snippet::isReadableByActor($snippet, CerberusApplication::getActiveWorker())
+		) {
+			$tpl->assign('snippet', $snippet);
 		}
 		
 		$tpl->display('devblocks:cerberusweb.core::events/action_set_placeholder_using_snippet.tpl');
