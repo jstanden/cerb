@@ -167,8 +167,7 @@ class ChFilesController extends DevblocksControllerExtension {
 			case 'text/plain':
 			case 'text/xml':
 				// Render to the browser as text
-				if(!$is_download)
-					$mime_type = 'text/plain';
+				$mime_type = 'text/plain';
 				break;
 			
 			case 'application/xhtml+xml':
