@@ -33,6 +33,14 @@ class Exception_DevblocksLlmApiError extends Exception_DevblocksAutomationError 
 
 class _DevblocksAutomationService {
 	private static $_instance = null;
+	private static int $_executing_depth = 0;
+	
+	/**
+	 * Whether an automation script (only editable by administrators) is running right now.
+	 */
+	static function isExecuting() : bool {
+		return self::$_executing_depth > 0;
+	}
 	
 	static function getInstance() {
 		if(is_null(self::$_instance))
@@ -456,6 +464,17 @@ class _DevblocksAutomationService {
 	}
 	
 	public function runAST(Model_Automation $automation, DevblocksDictionaryDelegate &$dict, &$error=null) {
+		// Every way of running an automation comes through here
+		self::$_executing_depth++;
+		
+		try {
+			return $this->_runAST($automation, $dict, $error);
+		} finally {
+			self::$_executing_depth--;
+		}
+	}
+	
+	private function _runAST(Model_Automation $automation, DevblocksDictionaryDelegate &$dict, &$error=null) {
 		if(!($tree = $automation->getSyntaxTree($error)))
 			return false;
 		
