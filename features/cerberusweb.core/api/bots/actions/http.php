@@ -232,7 +232,11 @@ class BotAction_HttpRequest extends Extension_DevblocksEventAction {
 			if(false == ($connected_account = DAO_ConnectedAccount::get($options['connected_account_id'])))
 				return false;
 			
-			if(false == $connected_account->authenticateHttpRequest($request, $request_options, CerberusContexts::getCurrentActor()))
+			// (ACL) The account must be usable by the behavior's bot
+			if(!($trigger = $options['trigger'] ?? null) || !($trigger instanceof Model_TriggerEvent) || !($bot = $trigger->getBot()))
+				return false;
+			
+			if(false == $connected_account->authenticateHttpRequest($request, $request_options, $bot))
 				return false;
 		}
 		

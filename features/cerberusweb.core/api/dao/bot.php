@@ -672,6 +672,24 @@ class Model_Bot extends DevblocksRecordModel {
 		return true;
 	}
 	
+	function canUseAction($action_id) {
+		$actions_mode = $this->params['actions']['mode'] ?? null;
+		$actions_items = $this->params['actions']['items'] ?? [];
+		
+		if(!is_array($actions_items))
+			$actions_items = [];
+		
+		switch($actions_mode) {
+			case 'allow':
+				return in_array($action_id, $actions_items);
+				
+			case 'deny':
+				return !in_array($action_id, $actions_items);
+		}
+		
+		return true;
+	}
+	
 	function filterEventsByAllowed($events) {
 		$events_mode = $this->params['events']['mode'] ?? null;
 		$events_items = $this->params['events']['items'] ?? null;
