@@ -4174,6 +4174,22 @@ abstract class C4_AbstractView {
 				|| empty($params['message'])
 				)
 				throw new Exception("Missing parameters for broadcast.");
+			
+			// (ACL) Workers can only broadcast from groups they're members of
+			if(!($sender = DAO_Worker::get($params['worker_id'])))
+				throw new Exception("Invalid sender for broadcast.");
+			
+			if(!$sender->is_superuser) {
+				$broadcast_group_id = intval($params['group_id'] ?? 0);
+				$broadcast_bucket_id = intval($params['bucket_id'] ?? 0);
+				
+				if(
+					!$broadcast_group_id
+					|| !$sender->isGroupMember($broadcast_group_id)
+					|| ($broadcast_bucket_id && (!($broadcast_bucket = DAO_Bucket::get($broadcast_bucket_id)) || $broadcast_bucket->group_id != $broadcast_group_id))
+				)
+					throw new Exception("You can only broadcast from groups you are a member of.");
+			}
 
 			$is_queued = (isset($params['is_queued']) && $params['is_queued']) ? true : false;
 			$status_id = intval(@$params['status_id']);
