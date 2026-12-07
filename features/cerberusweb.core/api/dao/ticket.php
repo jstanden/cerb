@@ -907,6 +907,11 @@ class DAO_Ticket extends Cerb_ORMHelper {
 		if(!is_array($ids))
 			$ids = [$ids];
 		
+		$ids = DevblocksPlatform::sanitizeArray($ids, 'int', ['nonzero','unique']);
+		
+		if(!$ids)
+			return;
+		
 		// Truncate the subject if necessary
 		if(array_key_exists(self::SUBJECT, $fields))
 			if(strlen($fields[self::SUBJECT]) > 255)

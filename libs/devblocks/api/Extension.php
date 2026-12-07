@@ -228,6 +228,12 @@ abstract class Extension_DevblocksContext extends DevblocksExtension implements 
 		
 		if(!is_array($context_ids))
 			$context_ids = [$context_ids];
+		
+		// Record IDs are always integers; listeners use them in queries
+		$context_ids = DevblocksPlatform::sanitizeArray($context_ids, 'int', ['nonzero']);
+		
+		if(!$context_ids)
+			return;
 
 		if(!isset(self::$_changed_contexts[$context]))
 			self::$_changed_contexts[$context] = [];
