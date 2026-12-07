@@ -248,6 +248,52 @@ class DAO_Address extends Cerb_ORMHelper {
 		if(!self::_onBeforeUpdateByActorCheckContextPrivs($actor, $context, $id, $error))
 			return false;
 		
+		// Only admins can change an address's worker or mail transport
+		if(!CerberusContexts::isActorAnAdmin($actor)) {
+			$address = $id ? DAO_Address::get($id) : null;
+			
+			$admin_fields = [
+				self::WORKER_ID => $address->worker_id ?? 0,
+				self::MAIL_TRANSPORT_ID => $address->mail_transport_id ?? 0,
+			];
+			
+			foreach($admin_fields as $field_key => $current_value) {
+				if(array_key_exists($field_key, $fields) && intval($fields[$field_key]) != intval($current_value)) {
+					$error = DevblocksPlatform::translate('error.core.no_acl.admin');
+					return false;
+				}
+			}
+		}
+		
+		return true;
+	}
+	
+	static public function onBeforeMergeByActor($actor, array $source_ids, int $target_id, &$error=null) : bool {
+		$db = DevblocksPlatform::services()->database();
+		
+		if(CerberusContexts::isActorAnAdmin($actor))
+			return true;
+		
+		$ids = DevblocksPlatform::sanitizeArray(array_merge($source_ids, [$target_id]), 'int');
+		
+		if(!$ids)
+			return false;
+		
+		$ids_sql = implode(',', $ids);
+		
+		// Only admins can merge addresses used by workers or for sending mail
+		$is_protected =
+			$db->GetOneMaster(sprintf("SELECT COUNT(*) FROM address WHERE id IN (%s) AND (worker_id != 0 OR mail_transport_id != 0)", $ids_sql))
+			|| $db->GetOneMaster(sprintf("SELECT COUNT(*) FROM worker WHERE email_id IN (%s)", $ids_sql))
+			|| $db->GetOneMaster(sprintf("SELECT COUNT(*) FROM worker_group WHERE reply_address_id IN (%s)", $ids_sql))
+			|| in_array(intval(DevblocksPlatform::getPluginSetting('cerberusweb.core', CerberusSettings::MAIL_DEFAULT_FROM_ID, 0)), $ids)
+			;
+		
+		if($is_protected) {
+			$error = DevblocksPlatform::translate('error.core.no_acl.admin');
+			return false;
+		}
+		
 		return true;
 	}
 	
@@ -383,6 +429,14 @@ class DAO_Address extends Cerb_ORMHelper {
 			implode(',', $from_ids)
 		));
 		
+		// Merge the default sender
+		if(in_array(intval(DevblocksPlatform::getPluginSetting('cerberusweb.core', CerberusSettings::MAIL_DEFAULT_FROM_ID, 0)), DevblocksPlatform::sanitizeArray($from_ids, 'int')))
+			DevblocksPlatform::setPluginSetting('cerberusweb.core', CerberusSettings::MAIL_DEFAULT_FROM_ID, $to_id);
+
+		self::clearCache();
+		DAO_Worker::clearCache();
+		DAO_Group::clearCache();
+
 		return true;
 	}
 	
@@ -2553,6 +2607,12 @@ class Context_Address extends Extension_DevblocksContext implements IDevblocksCo
 	}
 	
 	function importSaveObject(array $fields, array $custom_fields, array $meta) {
+		// Only admins can import an address's worker or mail transport
+		if(($active_worker = CerberusApplication::getActiveWorker()) && !$active_worker->is_superuser) {
+			unset($fields[DAO_Address::WORKER_ID]);
+			unset($fields[DAO_Address::MAIL_TRANSPORT_ID]);
+		}
+		
 		// If new...
 		if(!isset($meta['object_id']) || empty($meta['object_id'])) {
 			// Make sure we have a name
