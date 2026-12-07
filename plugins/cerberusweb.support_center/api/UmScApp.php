@@ -274,6 +274,12 @@ class UmScApp extends Extension_CommunityPortal {
 				break;
 				
 			case 'rss':
+				// A feed is only served when its module is visible to this visitor
+				$visible_modules = $this->_getModules(true);
+				
+				if(!isset($visible_modules[strval($stack[0] ?? '')]))
+					DevblocksPlatform::dieWithHttpError(null, 404);
+				
 				$controller = new UmScRssController(null);
 				$controller->handleRequest(new DevblocksHttpRequest($stack));
 				break;
