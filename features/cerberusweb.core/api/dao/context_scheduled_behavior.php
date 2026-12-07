@@ -177,6 +177,11 @@ class DAO_ContextScheduledBehavior extends Cerb_ORMHelper {
 	static function updateRelativeSchedules($context, $context_ids) {
 		$db = DevblocksPlatform::services()->database();
 		
+		if(!is_array($context_ids))
+			$context_ids = [$context_ids];
+		
+		$context_ids = DevblocksPlatform::sanitizeArray($context_ids, 'int');
+		
 		if(empty($context_ids))
 			return;
 		
@@ -370,10 +375,11 @@ class DAO_ContextScheduledBehavior extends Cerb_ORMHelper {
 		if(!is_array($behavior_ids)) $behavior_ids = array($behavior_ids);
 		$db = DevblocksPlatform::services()->database();
 		
+		$behavior_ids = DevblocksPlatform::sanitizeArray($behavior_ids, 'integer');
+		
 		if(empty($behavior_ids))
 			return;
-
-		DevblocksPlatform::sanitizeArray($behavior_ids, 'integer');
+		
 		$ids_list = implode(',', $behavior_ids);
 		
 		$wheres = array();
