@@ -1649,7 +1649,10 @@ class PageSection_ProfilesBehavior extends Extension_PageSection {
 			if(false == ($trigger = DAO_TriggerEvent::get($trigger_id)))
 				DevblocksPlatform::dieWithHttpError(null, 404);
 			
-			if(Context_TriggerEvent::isDeletableByActor($trigger, $active_worker))
+			if(!$active_worker->hasPriv(sprintf("contexts.%s.delete", CerberusContexts::CONTEXT_BEHAVIOR)))
+				DevblocksPlatform::dieWithHttpError(null, 403);
+
+			if(!Context_TriggerEvent::isDeletableByActor($trigger, $active_worker))
 				DevblocksPlatform::dieWithHttpError(null, 403);
 			
 			CerberusContexts::logActivityRecordDelete(CerberusContexts::CONTEXT_BEHAVIOR, $trigger->id, $trigger->title);
