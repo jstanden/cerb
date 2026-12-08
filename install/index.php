@@ -363,7 +363,11 @@ switch($step) {
 			$db_passed = false;
 			$errors = array();
 			
-			if(false !== (@$_db = mysqli_connect($db_server, $db_user, $db_pass, null, $db_port))) {
+			if(preg_match('/[\x00-\x1F\x7F]/', implode('', [$db_engine, $db_server, $db_name, $db_user, $db_pass]))) {
+				$db_passed = false;
+				$errors[] = "Database settings can't contain line breaks or other control characters.";
+				
+			} else if(false !== (@$_db = mysqli_connect($db_server, $db_user, $db_pass, null, $db_port))) {
 				if(false !== @mysqli_select_db($_db, $db_name)) {
 					$db_passed = true;
 				} else {
