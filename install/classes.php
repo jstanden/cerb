@@ -53,6 +53,12 @@ class CerberusInstaller {
 	 * @return string 'config', 'tmp' or FALSE
 	 */
 	public static function saveFrameworkConfig($db_engine, $encoding, $db_server, $db_port, $db_name, $db_user, $db_pass) {
+		// Settings are written as PHP string literals, one per line
+		foreach([$db_engine, $encoding, $db_server, $db_port, $db_name, $db_user, $db_pass] as $setting) {
+			if(preg_match('/[\x00-\x1F\x7F]/', strval($setting)))
+				return FALSE;
+		}
+		
 		$buffer = array();
 		@$fp_in = fopen(APP_PATH . "/framework.config.php","r");
 		
@@ -100,13 +106,13 @@ class CerberusInstaller {
 				}
 				
 				if(!empty($token) && !empty($value)) {
-					$line = sprintf("define('%s','%s');",$token, self::escape($value));
+					$line = sprintf("define(%s,%s);", self::exportString($token), self::exportString($value));
 				}
 				
 				$buffer[] = str_replace(array("\r","\n"),'',$line); // strip CRLF
 				
 				if('APP_DB_HOST' == $token && !empty($db_port)) {
-					$line = sprintf("define('%s','%s');", 'APP_DB_PORT', self::escape($db_port));
+					$line = sprintf("define('APP_DB_PORT',%s);", self::exportString($db_port));
 					$buffer[] = str_replace(array("\r","\n"),'',$line);
 				}
 				
@@ -145,10 +151,8 @@ class CerberusInstaller {
 		return $saved;
 	}
 	
-	private static function escape($string) {
-		$from = array("'",'"');
-		$to = array("\\'",'\"');
-		
-		return str_replace($from, $to, $string);
+	// A PHP string literal that always reads back as exactly the given value
+	private static function exportString($value) : string {
+		return var_export(strval($value), true);
 	}
 }
