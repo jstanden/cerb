@@ -14,9 +14,6 @@
 {elseif $field->type==Model_CustomField::TYPE_DROPDOWN}
 	{$values.{$field->id}}
 {elseif $field->type==Model_CustomField::TYPE_WORKER}
-	{if empty($workers)}
-		{$workers = DAO_Worker::getAllActive()}
-	{/if}
 	{$worker = $workers.{$values.{$field->id}}}
 	{if !empty($worker)}
 		{$worker->getName()}

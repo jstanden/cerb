@@ -113,6 +113,12 @@ class UmScAccountController extends Extension_UmScController {
 							$tpl->assign('org_custom_field_values', array_shift($org_field_values));
 					}
 					
+					// Worker fields need the worker list, which sandboxed templates can't look up themselves
+					$custom_fields = array_merge($address_fields, $org_fields ?? []);
+					
+					if(array_filter($custom_fields, fn($field) => $field->type == Model_CustomField::TYPE_WORKER))
+						$tpl->assign('workers', DAO_Worker::getAllActive());
+					
 					// Show fields
 					if(null != ($show_fields = DAO_CommunityToolProperty::get(ChPortalHelper::getCode(), 'account.fields', null))) {
 						$tpl->assign('show_fields', @json_decode($show_fields, true));

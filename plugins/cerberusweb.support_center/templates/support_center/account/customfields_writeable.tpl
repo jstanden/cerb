@@ -14,9 +14,6 @@
 		{/foreach}
 	</select>
 {elseif $field->type==Model_CustomField::TYPE_WORKER}
-	{if empty($workers)}
-		{$workers = DAO_Worker::getAllActive()}
-	{/if}
 	<select name="{$field_prefix}_{$field->id}">
 		<option value=""></option>
 		{foreach from=$workers item=worker key=worker_id}
