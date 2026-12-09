@@ -5,7 +5,11 @@
 	{$dict->$k}
 {elseif $types.$k == Model_CustomField::TYPE_URL}
 	{$url = $dict->$k|replace:'http://':''|replace:'https://':''|replace:'www.':''|trim:'/'}
+	{if DevblocksPlatform::strStartsWith($dict->$k, ['http://','https://'], false)}
 	<a href="{$dict->$k}" target="_blank" rel="noopener noreferrer">{$url|truncate:45}</a>
+	{else}
+	{$dict->$k}
+	{/if}
 {elseif $types.$k == Model_CustomField::TYPE_CHECKBOX}
 	{if $dict->$k}<span class="glyphicons glyphicons-check"></span>{else}<span class="glyphicons glyphicons-unchecked"></span>{/if}
 {elseif $types.$k == Model_CustomField::TYPE_DATE}
