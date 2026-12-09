@@ -856,7 +856,7 @@ class PageSection_SetupMailIncoming extends Extension_PageSection {
 			return false;
 		
 		// If the extension isn't .msg, abort.
-		if(!($pathinfo = pathinfo($file)) || !isset($pathinfo['extension']) && $pathinfo['extension'] != 'msg')
+		if(!($pathinfo = pathinfo($file)) || !isset($pathinfo['extension']) || $pathinfo['extension'] != 'msg')
 			return false;
 		
 		// Template
@@ -886,7 +886,7 @@ class PageSection_SetupMailIncoming extends Extension_PageSection {
 				throw new Exception("File not found.");
 			
 			// If the extension isn't .msg, abort.
-			if(!($pathinfo = pathinfo($file)) || !isset($pathinfo['extension']) && $pathinfo['extension'] != 'msg')
+			if(!($pathinfo = pathinfo($file)) || !isset($pathinfo['extension']) || $pathinfo['extension'] != 'msg')
 				throw new Exception("File not valid.");
 			
 			// Display the raw message using the envelope encoding
@@ -935,7 +935,7 @@ class PageSection_SetupMailIncoming extends Extension_PageSection {
 				return false;
 			
 			// If the extension isn't .msg, abort.
-			if(!($pathinfo = pathinfo($file)) || !isset($pathinfo['extension']) && $pathinfo['extension'] != 'msg')
+			if(!($pathinfo = pathinfo($file)) || !isset($pathinfo['extension']) || $pathinfo['extension'] != 'msg')
 				return false;
 			
 			// Parse
@@ -1014,7 +1014,7 @@ class PageSection_SetupMailIncoming extends Extension_PageSection {
 				throw new Exception("Invalid message file.");
 			
 			// If the extension isn't .msg, abort.
-			if(false == ($pathinfo = pathinfo($file)) || !isset($pathinfo['extension']) && $pathinfo['extension'] != 'msg')
+			if(false == ($pathinfo = pathinfo($file)) || !isset($pathinfo['extension']) || $pathinfo['extension'] != 'msg')
 				throw new Exception("Invalid message file.");
 			
 			@unlink($full_path);
