@@ -241,6 +241,30 @@ class ChFilesController extends DevblocksControllerExtension {
 		exit;		
 	}
 	
+	/**
+	 * Attachment names come from email senders, so a ZIP entry is always a plain, unique file name with no
+	 * directories. Identical names would otherwise replace each other in the archive.
+	 */
+	private function _getZipEntryName(Model_Attachment $attachment, array &$entry_names) : string {
+		$name = DevblocksPlatform::services()->string()->strFilename(strval($attachment->name));
+		$name = trim($name, ". \t");
+
+		if('' === $name)
+			$name = sprintf('attachment-%d', $attachment->id);
+
+		$unique_name = $name;
+
+		for($n = 2; isset($entry_names[DevblocksPlatform::strLower($unique_name)]); $n++) {
+			$ext = pathinfo($name, PATHINFO_EXTENSION);
+			$base = '' !== $ext ? substr($name, 0, -(strlen($ext) + 1)) : $name;
+			$unique_name = sprintf('%s (%d)%s', $base, $n, '' !== $ext ? ('.' . $ext) : '');
+		}
+
+		$entry_names[DevblocksPlatform::strLower($unique_name)] = true;
+
+		return $unique_name;
+	}
+
 	private function _downloadAllOnMessage(array $stack) {
 		array_shift($stack); // message
 		
@@ -283,17 +307,19 @@ class ChFilesController extends DevblocksControllerExtension {
 		
 		$zip = new ZipArchive();
 		$zip->open($zip_filename, ZipArchive::OVERWRITE);
-		
+
+		$entry_names = [];
+
 		foreach($attachments as $attachment) {
 			if(!($fp = DevblocksPlatform::getTempFile()))
 				continue;
-			
+
 			if(!($attachment->getFileContents($fp)))
 				continue;
-			
+
 			$fp_filename = DevblocksPlatform::getTempFileInfo($fp);
-			
-			$zip->addFile($fp_filename, $attachment->name);
+
+			$zip->addFile($fp_filename, $this->_getZipEntryName($attachment, $entry_names));
 			
 			fclose($fp);
 		}
