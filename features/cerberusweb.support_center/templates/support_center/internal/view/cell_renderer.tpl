@@ -6,7 +6,7 @@
 {if $col->type==Model_CustomField::TYPE_SINGLE_LINE}
 	<td data-column="{$column}">{$result.$column}</td>
 {elseif $col->type==Model_CustomField::TYPE_URL}
-	<td data-column="{$column}">{if !empty($result.$column)}<a href="{$result.$column}" target="_blank" rel="noopener noreferrer">{$result.$column}</a>{/if}</td>
+	<td data-column="{$column}">{if !empty($result.$column)}{if 0 == strcasecmp(substr($result.$column, 0, 7), 'http://') || 0 == strcasecmp(substr($result.$column, 0, 8), 'https://')}<a href="{$result.$column}" target="_blank" rel="noopener noreferrer">{$result.$column}</a>{else}{$result.$column}{/if}{/if}</td>
 {elseif $col->type==Model_CustomField::TYPE_CURRENCY}
 	<td data-column="{$column}">
 		{$currency_id = $col->params.currency_id}
