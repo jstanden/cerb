@@ -1661,16 +1661,33 @@ class CerberusParser {
 							$entry = explode(';', trim($matches[1]));
 							
 							if(2 == count($entry)) {
-								// Set this sender to defunct
-								if(($bouncer = DAO_Address::lookupAddress(trim($entry[1]), true))) {
+								$bounced_email = trim($entry[1]);
+								$bouncer = null;
+								
+								if($model->getIsNew()) {
+									// A bounce that starts a new ticket lists the bounced address as a participant
+									//  so it can be found in their history
+									if(($bouncer = DAO_Address::lookupAddress($bounced_email, true)))
+										DAO_Ticket::createRequester($bouncer->email, $model->getTicketId());
+									
+								} else {
+									// The address in a delivery report comes from the email itself. On an existing
+									//  ticket, only a current participant is marked defunct, and none is ever added.
+									if(
+										($bouncer = DAO_Address::lookupAddress($bounced_email, false))
+										&& !array_key_exists($bouncer->id, DAO_Ticket::getRequestersByTicket($model->getTicketId()))
+									) {
+										$bouncer = null;
+									}
+								}
+								
+								// Set this recipient to defunct
+								if($bouncer) {
 									DAO_Address::update($bouncer->id, array(
 										DAO_Address::IS_DEFUNCT => 1,
 									));
 									
 									$logger->info(sprintf("[Parser] Setting %s to defunct", $bouncer->email));
-									
-									// ... and add them as a requester
-									DAO_Ticket::createRequester($bouncer->email, $model->getTicketId());
 								}
 							}
 							
