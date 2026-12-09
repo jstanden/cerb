@@ -55,7 +55,11 @@
 		{/if}
 	{/if}
 {elseif $v.type == Model_CustomField::TYPE_URL}
+	{if DevblocksPlatform::strStartsWith($v.value, ['http://','https://'], false)}
 	<a href="{$v.value}" target="_blank" rel="noopener">{$v.value}</a>
+	{else}
+	{$v.value}
+	{/if}
 {elseif $v.type == Model_CustomField::TYPE_WORKER}
 	{if !isset($workers)}{$workers = DAO_Worker::getAll()}{/if}
 	{if isset($workers.{$v.value})}
