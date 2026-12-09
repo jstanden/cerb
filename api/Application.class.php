@@ -1014,7 +1014,15 @@ class CerberusApplication extends DevblocksApplication {
 		if($allow_admin_sessions) {
 			$session_token = $_COOKIE[APP_SESSION_NAME] ?? '';
 
-			if($session_token && ($session = DAO_DevblocksSession::getByToken($session_token))) {
+			// Only honor the session cookie when the request was started from Cerb itself or directly
+			// by the user (e.g. a typed URL or bookmark). Browsers attach the Lax session cookie to
+			// navigations started by other sites, and those can't be trusted as admin intent.
+			$fetch_site = DevblocksPlatform::strLower($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '');
+
+			if($fetch_site && !in_array($fetch_site, ['none', 'same-origin']))
+				$session_token = '';
+
+			if($session_token &&($session = DAO_DevblocksSession::getByToken($session_token))) {
 				if($session->user_id && !$session->isExpired()) {
 					if(($worker = DAO_Worker::get($session->user_id)) && $worker->is_superuser)
 						return 'admin_session';
