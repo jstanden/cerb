@@ -184,8 +184,8 @@ class UmScApp extends Extension_CommunityPortal {
 		
 		// CSRF checking
 		
-		// If we are running a controller action with an active session...
-		if(isset($_REQUEST['c']) || isset($_REQUEST['a'])) {
+		// If we are running a controller action, or any write (actions can also be in the URL path)...
+		if(isset($_REQUEST['c']) || isset($_REQUEST['a']) || in_array(DevblocksPlatform::getHttpMethod(), ['POST', 'PUT', 'PATCH', 'DELETE'])) {
 			
 			// ...and we're not in DEVELOPMENT_MODE
 			if(!DEVELOPMENT_MODE_ALLOW_CSRF) {
