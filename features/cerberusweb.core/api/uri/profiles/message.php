@@ -90,6 +90,15 @@ class PageSection_ProfilesMessage extends Extension_PageSection {
 			} else {
 				$error = null;
 				
+				if(!($model = DAO_Message::get($id)))
+					DevblocksPlatform::dieWithHttpError(null, 404);
+				
+				if(!$active_worker->hasPriv('contexts.cerberusweb.contexts.message.update'))
+					throw new Exception_DevblocksAjaxValidationError(DevblocksPlatform::translate('error.core.no_acl.edit'));
+				
+				if(!Context_Message::isWriteableByActor($model, $active_worker))
+					throw new Exception_DevblocksAjaxValidationError(DevblocksPlatform::translate('error.core.no_acl.edit'));
+				
 				// Custom field saves
 				$field_ids = DevblocksPlatform::importGPC($_POST['field_ids'] ?? null, 'array', []);
 				if(!DAO_CustomFieldValue::handleFormPost(CerberusContexts::CONTEXT_MESSAGE, $id, $field_ids, $error))
