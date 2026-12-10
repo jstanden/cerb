@@ -297,6 +297,9 @@ class PageSection_ProfilesProjectBoard extends Extension_PageSection {
 		if(!Context_ProjectBoard::isReadableByActor($board, $active_worker))
 			DevblocksPlatform::dieWithHttpError(null, 403);
 		
+		if(!$context || !CerberusContexts::isReadableByActor($context, $id, $active_worker))
+			DevblocksPlatform::dieWithHttpError(null, 403);
+		
 		$tpl->assign('board', $board);
 		
 		$dict = ['_context' => $context, 'id' => $id];
