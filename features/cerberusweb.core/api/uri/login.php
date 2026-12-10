@@ -391,8 +391,9 @@ class Page_Login extends CerberusPageExtension {
 		if(!$login_state->isAuthenticated())
 			DevblocksPlatform::redirect(new DevblocksHttpResponse(['login']), 0);
 		
-		if(array_key_exists('accept', $_REQUEST)) {
-			$accept = DevblocksPlatform::importGPC($_REQUEST['accept'] ?? null, 'integer', 0);
+		// Consent is only recorded from the posted form, so the global CSRF check applies
+		if('POST' == DevblocksPlatform::getHttpMethod() && array_key_exists('accept', $_POST)) {
+			$accept = DevblocksPlatform::importGPC($_POST['accept'] ?? null, 'integer', 0);
 			
 			$consent_params = $login_state->isConsentRequired();
 			
