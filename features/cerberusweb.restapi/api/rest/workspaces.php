@@ -230,6 +230,17 @@ class ChRest_Workspaces extends Extension_RestController { // implements IExtens
 		$results = [];
 		
 		$row_ids = array_keys($worklist_rows);
+		
+		// (ACL) Only return rows the worker can read, as the worklist UI does
+		if($row_ids) {
+			$privs = CerberusContexts::isReadableByActor($workspace_worklist->context, $row_ids, $worker);
+			
+			if(is_array($privs)) {
+				$row_ids = array_keys(array_filter($privs, fn($priv) => true === $priv));
+			} else if(true !== $privs) {
+				$row_ids = [];
+			}
+		}
 
 		foreach($row_ids as $row_id) {
 			$labels = [];
