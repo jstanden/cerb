@@ -220,6 +220,12 @@ class AutomationTrigger_InteractionWorkerAgent extends AutomationTrigger_Interac
 		if(false === ($placeholders = $kata->formatTree($placeholders, null, $error)))
 			return sprintf('error: the sample message did not parse. %s', $error);
 
+		// Only simulate records the worker can read, as the routing rule tester does
+		$placeholders = CerberusContexts::filterDictionaryRecordsByActorReadable(
+			is_array($placeholders) ? $placeholders : [],
+			CerberusApplication::getActiveWorker()
+		);
+
 		$routing_dict = DevblocksDictionaryDelegate::instance($placeholders);
 		$symbol_meta = [];
 
