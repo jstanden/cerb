@@ -97,6 +97,37 @@ class DAO_CommunitySession extends Cerb_ORMHelper {
 		return $session;
 	}
 	
+	static public function exists(string $session_id, int $portal_id) : bool {
+		$db = DevblocksPlatform::services()->database();
+		
+		$sql = sprintf("SELECT 1 FROM community_session WHERE session_id = %s AND portal_id = %d",
+			$db->qstr($session_id),
+			$portal_id
+		);
+		
+		return (bool) $db->GetOneMaster($sql);
+	}
+	
+	/**
+	 * Move a session row to a new ID and CSRF token, keeping its properties.
+	 */
+	static public function rotate(string $old_session_id, string $new_session_id, int $portal_id, string $csrf_token) : bool {
+		$db = DevblocksPlatform::services()->database();
+		
+		$sql = sprintf("UPDATE community_session SET session_id = %s, csrf_token = %s, updated = %d WHERE session_id = %s AND portal_id = %d",
+			$db->qstr($new_session_id),
+			$db->qstr($csrf_token),
+			time(),
+			$db->qstr($old_session_id),
+			$portal_id
+		);
+		
+		if(false === $db->ExecuteMaster($sql))
+			return false;
+		
+		return 1 == $db->Affected_Rows();
+	}
+	
 	static public function delete($session_id, $portal_id) {
 		$db = DevblocksPlatform::services()->database();
 		
@@ -191,6 +222,10 @@ class Model_CommunitySession {
 			return;
 		}
 		
+		// A new sign-in gets a new session ID and CSRF token
+		if($this->getProperty('sc_login_contact_id') != $contact->id)
+			ChPortalHelper::rotateSession($this);
+		
 		$this->setProperty('sc_login_contact_id', (int)$contact->id);
 		
 		DAO_Contact::update($contact->id, [
@@ -199,6 +234,10 @@ class Model_CommunitySession {
 	}
 	
 	function logout() {
+		if($this->getProperty('sc_login_contact_id'))
+			ChPortalHelper::rotateSession($this);
+		
+		$this->_active_contact = null;
 		$this->setProperty('sc_login_contact_id', null);
 	}
 	

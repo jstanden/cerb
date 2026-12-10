@@ -151,7 +151,6 @@ class ChPortalHelper {
 	 */
 	public static function getSession() {
 		$session_id = self::$_session_id;
-		$url_writer = DevblocksPlatform::services()->url();
 		
 		if(!($portal = self::$_portal))
 			return false;
@@ -160,20 +159,14 @@ class ChPortalHelper {
 			$cookie_name = 'CerbPortal' . $portal->code;
 			$session_id = DevblocksPlatform::importGPC($_COOKIE[$cookie_name] ?? null,'string','');
 			
+			// Only resume a session this server issued. An unknown ID (expired, or chosen by the client) is
+			// replaced with a fresh one rather than adopted.
+			if($session_id && !DAO_CommunitySession::exists($session_id, $portal->id))
+				$session_id = '';
+			
 			if(empty($session_id)) {
-				$session_id = sha1(DevblocksPlatform::getClientIp() . $portal->code . random_bytes(32));
-				setcookie(
-					$cookie_name,
-					$session_id,
-					[
-						'expires' => 0,
-						'path' => $url_writer->write('',false,true),
-						'domain' => '',
-						'secure' => $url_writer->isSSL(),
-						'httponly' => true,
-						'samesite' => 'Lax',
-					]
-				);
+				$session_id = self::_generateSessionId();
+				self::_setSessionCookie($portal, $session_id);
 			}
 			
 			if(empty($session_id))
@@ -193,5 +186,54 @@ class ChPortalHelper {
 		}
 		
 		return self::$_sessions_cache[$cache_key];
+	}
+	
+	/**
+	 * Move a session to a new ID and CSRF token, keeping its data, and send the new cookie. Called when the
+	 * session's signed-in contact changes, so an ID known before sign-in is worthless after it.
+	 */
+	public static function rotateSession(Model_CommunitySession $session) : bool {
+		if(!($portal = self::$_portal) || $portal->id != $session->portal_id)
+			return false;
+		
+		$old_session_id = $session->session_id;
+		$new_session_id = self::_generateSessionId();
+		$new_csrf_token = CerberusApplication::generatePassword(128);
+		
+		if(!DAO_CommunitySession::rotate($old_session_id, $new_session_id, $session->portal_id, $new_csrf_token))
+			return false;
+		
+		$session->session_id = $new_session_id;
+		$session->csrf_token = $new_csrf_token;
+		$session->nonce = sha1($new_csrf_token);
+		
+		self::$_session_id = $new_session_id;
+		unset(self::$_sessions_cache[sha1($old_session_id.':'.$portal->id)]);
+		self::$_sessions_cache[sha1($new_session_id.':'.$portal->id)] = $session;
+		
+		self::_setSessionCookie($portal, $new_session_id);
+		
+		return true;
+	}
+	
+	private static function _generateSessionId() : string {
+		return bin2hex(random_bytes(20));
+	}
+	
+	private static function _setSessionCookie(Model_CommunityTool $portal, string $session_id) : void {
+		$url_writer = DevblocksPlatform::services()->url();
+		
+		setcookie(
+			'CerbPortal' . $portal->code,
+			$session_id,
+			[
+				'expires' => 0,
+				'path' => $url_writer->write('',false,true),
+				'domain' => '',
+				'secure' => $url_writer->isSSL(),
+				'httponly' => true,
+				'samesite' => 'Lax',
+			]
+		);
 	}
 };
