@@ -141,6 +141,10 @@ class PageSection_ProfilesWorkspaceWidget extends Extension_PageSection {
 						if($package->point != 'workspace_widget')
 							throw new Exception_DevblocksAjaxValidationError("The selected package is not for this extension point.");
 						
+						// The package imports as the application, so check the target tab as the worker here
+						if(!$workspace_tab_id || !Context_WorkspaceTab::isWriteableByActor($workspace_tab_id, $active_worker))
+							throw new Exception_DevblocksAjaxValidationError("You do not have permission to create widgets on this workspace tab.");
+						
 						$package_json = $package->getPackageJson();
 						$records_created = [];
 						
