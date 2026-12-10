@@ -248,6 +248,32 @@ class DAO_Attachment extends Cerb_ORMHelper {
 		if(!self::_onBeforeUpdateByActorCheckContextPrivs($actor, $context, $id, $error))
 			return false;
 		
+		// A worker must be able to modify every record a file is attached to or detached from
+		if(
+			isset($fields['_attach'])
+			&& ($actor_dict = CerberusContexts::polymorphActorToDictionary($actor))
+			&& CerberusContexts::CONTEXT_WORKER == $actor_dict->_context
+		) {
+			$links = json_decode($fields['_attach'] ?? '', true);
+			
+			if(is_array($links)) {
+				foreach($links as $link) {
+					if(!is_string($link))
+						continue;
+					
+					list($link_context, $link_id) = array_pad(explode(':', ltrim($link, '-'), 2), 2, null);
+					
+					if(!($link_context_ext = Extension_DevblocksContext::getByAlias($link_context, false)))
+						continue;
+					
+					if(!CerberusContexts::isWriteableByActor($link_context_ext->id, intval($link_id), $actor)) {
+						$error = DevblocksPlatform::translate('error.core.no_acl.edit');
+						return false;
+					}
+				}
+			}
+		}
+		
 		return true;
 	}
 	
