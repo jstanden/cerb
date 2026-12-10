@@ -747,6 +747,10 @@ class UmScLoginAuthenticator extends Extension_ScLoginAuthenticator {
 		$umsession->setProperty(UmScApp::SESSION_CAPTCHA, null);
 		
 		try {
+			// Check CAPTCHA first, so account lookups below can't be repeated without solving it
+			if(!$stored_captcha || !$given_captcha || 0 != strcasecmp($stored_captcha, $given_captcha))
+				throw new Exception_DevblocksValidationError("Your text did not match the image.");
+			
 			// Validate
 			if(!($address_parsed = CerberusMail::parseRfcAddress($email)))
 				throw new Exception_DevblocksValidationError("The email address you provided is invalid.");
@@ -757,10 +761,6 @@ class UmScLoginAuthenticator extends Extension_ScLoginAuthenticator {
 				
 			if($address instanceof Model_Address && $address->is_banned)
 				throw new Exception_DevblocksValidationError("The provided email address is not available.");
-			
-			// Check CAPTCHA
-			if(!$stored_captcha || !$given_captcha || 0 != strcasecmp($stored_captcha, $given_captcha))
-				throw new Exception_DevblocksValidationError("Your text did not match the image.");
 			
 			// If there's already a confirmation code in the past (t) mins
 			$past_confirmation = DAO_ConfirmationCode::getWhere(sprintf("%s = %s AND %s = %s AND %s > %d",
