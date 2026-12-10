@@ -1216,21 +1216,19 @@ class PageSection_ProfilesAutomation extends Extension_PageSection {
 	 * An unresolvable or non-AI reference contributes nothing rather than seeding a scope that lies about who
 	 * is running.
 	 *
-	 * THIS IS THE ENFORCEMENT POINT FOR AGENT ACL, AND THERE ISN'T ONE YET.
+	 * The reference arrives in client-supplied params (`data-interaction-params` -> POST), so it is checked
+	 * against the same rule the launcher uses to offer it: the agent must be ENABLED on the surface the request
+	 * was launched from (`Config::isEnabledOn()`). An agent with no block for that surface, a disabled one, or a
+	 * launch from no surface at all is REFUSED (null + `$error`) rather than silently dropped -- a silent drop
+	 * would run the chat as nobody, which reads as a bug rather than a refusal.
 	 *
-	 * The reference arrives in client-supplied params (`data-interaction-params` -> POST), so today any worker
-	 * who can open an agent pane can start ANY agent by editing the posted id -- including one an administrator
-	 * configured for themselves. The only gate is `resolveAgentWorker()`: it must be an `is_ai` worker that
-	 * isn't disabled. What's missing is a per-agent audience: a query on the agent record for which workers may
-	 * use it, checked HERE before the state is seeded, and refusing the launch rather than silently dropping the
-	 * keys (a silent drop would run the chat as nobody, which reads as a bug rather than a refusal).
-	 *
-	 * Bounded today, not safe: an agent's instructions, tools, filesystems, and model pool are reachable this
-	 * way, though anything a tool actually DOES is still gated by the automation's own policy, and RESUME is
-	 * already safe -- `_profileAction_resumeInteraction()` checks the continuation's `worker_id`, so this is a
-	 * start-time hole only.
+	 * There is no per-agent audience yet: an agent enabled on a surface is offered to every worker there, so
+	 * this check is what makes the server agree with the launcher, not a narrower ACL. RESUME is already
+	 * bound -- `_profileAction_resumeInteraction()` checks the continuation's `worker_id`.
 	 */
-	private function _agentStateFor(array &$interaction_params) : array {
+	private function _agentStateFor(array &$interaction_params, array $caller, ?string &$error=null) : ?array {
+		$error = null;
+		
 		$ref = trim(strval($interaction_params[\Cerb\Agent\Pane\Launchers::INPUT_AGENT] ?? ''));
 
 		unset($interaction_params[\Cerb\Agent\Pane\Launchers::INPUT_AGENT]);
@@ -1240,11 +1238,36 @@ class PageSection_ProfilesAutomation extends Extension_PageSection {
 
 		if(!($worker = \Cerb\AutomationBuilder\Node\LlmAgentNode::resolveAgentWorker($ref)))
 			return [];
+		
+		$surface = $this->_agentSurfaceForCaller($caller);
+		
+		if('' === $surface || !\Cerb\Agent\Config::isEnabledOn(DAO_Agent::getConfig($worker->id), $surface)) {
+			$error = "This agent isn't available here.";
+			return null;
+		}
 
 		return [
 			'agent__context' => CerberusContexts::CONTEXT_WORKER,
 			'agent_id' => $worker->id,
 		];
+	}
+	
+	/**
+	 * The agent surface a launch came from, as the launchers name it: the global command bar, or an agent
+	 * pane's `component`. Anything else is not an agent surface and resolves to ''.
+	 */
+	private function _agentSurfaceForCaller(array $caller) : string {
+		$name = trim(strval($caller['name'] ?? ''));
+		
+		if(Toolbar_GlobalMenu::ID === $name)
+			return \Cerb\Agent\Pane\Launchers::SURFACE_COMMANDBAR;
+		
+		if(\Cerb\Agent\Pane\Launchers::CALLER_NAME === $name) {
+			$params = $caller['params'] ?? [];
+			return is_array($params) ? trim(strval($params['component'] ?? '')) : '';
+		}
+		
+		return '';
 	}
 
 	private function _startBotInteractionAsAutomation(Model_Automation $automation) : void {
@@ -1261,7 +1284,8 @@ class PageSection_ProfilesAutomation extends Extension_PageSection {
 		$user_agent = DevblocksPlatform::getClientUserAgent();
 		
 		// Before `inputs` is built from them -- see _agentStateFor().
-		$agent_state = $this->_agentStateFor($interaction_params);
+		$agent_error = null;
+		$agent_state = $this->_agentStateFor($interaction_params, $caller, $agent_error);
 		
 		$initial_state = array_merge([
 			'caller_name' => '',
@@ -1274,7 +1298,7 @@ class PageSection_ProfilesAutomation extends Extension_PageSection {
 			'inputs' => $interaction_params,
 			'worker__context' => CerberusContexts::CONTEXT_WORKER,
 			'worker_id' => $active_worker->id,
-		], $agent_state);
+		], $agent_state ?? []);
 		
 		if($caller) {
 			$initial_state['caller_name'] = DevblocksPlatform::importGPC($caller['name'] ?? null, 'string', '');
@@ -1283,8 +1307,11 @@ class PageSection_ProfilesAutomation extends Extension_PageSection {
 		
 		$policy = $automation->getPolicy();
 		
-		if (!$policy->isCallerAllowed($initial_state['caller_name'], DevblocksDictionaryDelegate::instance($initial_state))) {
-			$error = sprintf(
+		if(
+			null === $agent_state
+			|| !$policy->isCallerAllowed($initial_state['caller_name'], DevblocksDictionaryDelegate::instance($initial_state))
+		) {
+			$error = $agent_error ?? sprintf(
 				"The automation policy does not allow this command (%s).",
 				$initial_state['caller_name']
 			);
@@ -1371,7 +1398,8 @@ class PageSection_ProfilesAutomation extends Extension_PageSection {
 
 		// The same promotion the run's dict gets: this one is STORED on the continuation, so it's what every
 		// resume reads back.
-		$agent_state = $this->_agentStateFor($interaction_params);
+		if(null === ($agent_state = $this->_agentStateFor($interaction_params, $caller)))
+			DevblocksPlatform::dieWithHttpError(null, 403);
 		
 		$initial_state = array_merge([
 			'caller_name' => '',
