@@ -587,6 +587,18 @@ class Model_ProjectBoardColumn extends DevblocksRecordModel {
 		
 		foreach($card_models as $model_context => $model_ids) {
 			$models = CerberusContexts::getModels($model_context, $model_ids);
+			
+			// (ACL) Only show cards for records the worker can read
+			if($models) {
+				$privs = CerberusContexts::isReadableByActor($model_context, $models, CerberusApplication::getActiveWorker());
+				
+				if(is_array($privs)) {
+					$models = array_intersect_key($models, array_filter($privs, fn($priv) => true === $priv));
+				} else if(true !== $privs) {
+					$models = [];
+				}
+			}
+			
 			$dicts = DevblocksDictionaryDelegate::getDictionariesFromModels($models, $model_context, ['_label']);
 			
 			// Iterate model IDs in case the dictionary doesn't exist
