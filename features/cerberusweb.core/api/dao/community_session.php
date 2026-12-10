@@ -223,8 +223,13 @@ class Model_CommunitySession {
 		}
 		
 		// A new sign-in gets a new session ID and CSRF token
-		if($this->getProperty('sc_login_contact_id') != $contact->id)
+		if(($previous_contact_id = $this->getProperty('sc_login_contact_id')) != $contact->id) {
+			// Nothing a previous contact left in the session carries over to this one
+			if($previous_contact_id)
+				$this->_clearContactProperties();
+			
 			ChPortalHelper::rotateSession($this);
+		}
 		
 		$this->setProperty('sc_login_contact_id', (int)$contact->id);
 		
@@ -234,11 +239,32 @@ class Model_CommunitySession {
 	}
 	
 	function logout() {
-		if($this->getProperty('sc_login_contact_id'))
+		if($this->getProperty('sc_login_contact_id')) {
+			$this->_clearContactProperties();
 			ChPortalHelper::rotateSession($this);
+		}
 		
 		$this->_active_contact = null;
 		$this->setProperty('sc_login_contact_id', null);
+	}
+	
+	/**
+	 * Drop everything a signed-in contact left in the session (stored worklists, unsent contact form
+	 * content, pending changes), keeping only what the login flow itself needs.
+	 */
+	private function _clearContactProperties() : void {
+		$this->_properties = array_intersect_key(
+			$this->_properties,
+			array_flip(['login.original_path', 'login_method'])
+		);
+		
+		$this->_active_contact = null;
+		
+		// Forget any worklists already loaded in this request
+		if(class_exists('UmScAbstractViewLoader', false))
+			UmScAbstractViewLoader::$views = null;
+		
+		DAO_CommunitySession::save($this);
 	}
 	
 	function setProperties($properties) {
