@@ -710,15 +710,16 @@ class Model_WorkspaceTab extends DevblocksRecordModel {
 				case 'picklist':
 					$is_multiple = (bool)($prompt['params']['multiple'] ?? false);
 					
-					if($is_multiple && is_string($pref_value)) {
-						$prefs[$pref_key] = json_decode($pref_value, true);
-					} else {
-						$prefs[$pref_key] = $pref_value;
-					}
+					if($is_multiple && is_string($pref_value))
+						$pref_value = json_decode($pref_value, true);
+					
+					$prefs[$pref_key] = self::_sanitizePromptValue($prompt, $pref_value);
 					break;
 					
 				case 'date_range':
-					$prefs[$pref_key] = strval($pref_value);
+					$pref_value = self::_sanitizePromptValue($prompt, $pref_value);
+					
+					$prefs[$pref_key] = $pref_value;
 					
 					list($date_from, $date_to) = array_pad(explode(' to ', $pref_value), 2, '');
 					
@@ -734,27 +735,53 @@ class Model_WorkspaceTab extends DevblocksRecordModel {
 						$prefs[$prefs_ctx_key] = $prompt['params']['context'] ?? '';
 					}
 					
-					if(is_array($pref_value))
-						$pref_value = implode(',', $pref_value);
-					
-					$pref_value = strval($pref_value);
-					
-					$prefs[$pref_key] = $pref_value;
+					$prefs[$pref_key] = self::_sanitizePromptValue($prompt, $pref_value);
 					break;
 					
 				case 'text':
 				default:
-					if(is_array($pref_value))
-						$pref_value = implode(',', $pref_value);
-					
-					$pref_value = strval($pref_value);
-					
-					$prefs[$pref_key] = $pref_value;
+					$prefs[$pref_key] = self::_sanitizePromptValue($prompt, $pref_value);
 					break;
 			}
 		}
 		
 		return $prefs;
+	}
+	
+	/**
+	 * Dashboard filter values are inserted into widget data queries as text, so limit each one to what its
+	 * prompt type allows: listed options for a picklist, record IDs for a chooser, and no quotes or
+	 * backslashes in free text (which could otherwise end a quoted query value early).
+	 */
+	private static function _sanitizePromptValue(array $prompt, mixed $value) : mixed {
+		switch($prompt['type'] ?? '') {
+			case 'picklist':
+				$options = $prompt['params']['options'] ?? [];
+				$options = is_array($options) ? array_map('strval', array_filter($options, 'is_scalar')) : [];
+				$is_multiple = (bool)($prompt['params']['multiple'] ?? false);
+				
+				if($is_multiple) {
+					$values = is_array($value) ? array_map('strval', array_filter($value, 'is_scalar')) : [];
+					return array_values(array_intersect($values, $options));
+				}
+				
+				$value = is_scalar($value) ? strval($value) : '';
+				return in_array($value, $options, true) ? $value : (is_scalar($prompt['default'] ?? null) ? strval($prompt['default']) : '');
+				
+			case 'chooser':
+				if(!is_array($value))
+					$value = explode(',', strval($value));
+				
+				return implode(',', DevblocksPlatform::sanitizeArray($value, 'int', ['nonzero','unique']));
+				
+			case 'date_range':
+			case 'text':
+			default:
+				if(is_array($value))
+					$value = implode(',', array_filter($value, 'is_scalar'));
+				
+				return str_replace(['"', '\\'], '', strval($value));
+		}
 	}
 	
 	function setDashboardPrefsAsWorker(array $prefs, Model_Worker $worker) {
@@ -764,23 +791,18 @@ class Model_WorkspaceTab extends DevblocksRecordModel {
 			if(!($prompt = ($placeholder_prompts[$pref_key] ?? null)))
 				continue;
 			
+			$pref_value = self::_sanitizePromptValue($prompt, $pref_value);
+			
 			switch($prompt['type']) {
-				case 'chooser':
-					$prefs[$pref_key] = implode(',', $pref_value);
-					break;
-					
 				case 'picklist':
-					if(($prompt['params']['multiple'] ?? null)) {
-						$prefs[$pref_key] = json_encode($pref_value);
-					}
+					$prefs[$pref_key] = ($prompt['params']['multiple'] ?? null)
+						? json_encode($pref_value)
+						: $pref_value
+						;
 					break;
 					
-				case 'text':
-					$prefs[$pref_key] = str_replace('"','',$pref_value);
-					break;
-					
-				case 'date_range':
 				default:
+					$prefs[$pref_key] = $pref_value;
 					break;
 			}
 		}

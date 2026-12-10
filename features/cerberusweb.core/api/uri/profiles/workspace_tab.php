@@ -381,6 +381,9 @@ class PageSection_ProfilesWorkspaceTab extends Extension_PageSection {
 		if(!$tab_id || false == ($tab = DAO_WorkspaceTab::get($tab_id)))
 			DevblocksPlatform::dieWithHttpError(null, 404);
 		
+		if(!Context_WorkspaceTab::isReadableByActor($tab, $active_worker))
+			DevblocksPlatform::dieWithHttpError(null, 403);
+		
 		if($reset) {
 			DAO_WorkerDashboardPref::set($tab_id, [], $active_worker);
 		} else {
