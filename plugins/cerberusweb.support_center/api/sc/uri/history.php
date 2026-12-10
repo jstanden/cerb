@@ -359,6 +359,9 @@ class UmSc_TicketHistoryView extends C4_AbstractView implements IAbstractView_Qu
 	}
 	
 	function getData() {
+		// Always scoped to the contact signed in now, not whoever the stored view was built for
+		$this->_lockToActiveContact();
+		
 		$objects = $this->_getDataBoundedTimed();
 		
 		$this->_lazyLoadCustomFieldsIntoObjects($objects, 'SearchFields_Ticket');
@@ -366,6 +369,22 @@ class UmSc_TicketHistoryView extends C4_AbstractView implements IAbstractView_Qu
 		return $objects;
 	}
 
+	private function _lockToActiveContact() : void {
+		$contact_address_ids = [-1];
+		
+		if(
+			($umsession = ChPortalHelper::getSession())
+			&& ($active_contact = $umsession->getActiveContact())
+		) {
+			$contact_address_ids = array_keys($active_contact->getEmails()) ?: [-1];
+		}
+		
+		$this->addParamsRequired([
+			'_acl_reqs' => new DevblocksSearchCriteria(SearchFields_Ticket::REQUESTER_ID, 'in', $contact_address_ids),
+			'_acl_status' => new DevblocksSearchCriteria(SearchFields_Ticket::TICKET_STATUS_ID, '!=', Model_Ticket::STATUS_DELETED),
+		], true);
+	}
+	
 	function render() {
 		//$this->_sanitize();
 		
