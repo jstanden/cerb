@@ -1454,7 +1454,7 @@ records:
               is_resumed
               or draft_type != 'ticket.reply'
               or not draft_ticket_group_satisfaction_csat_enabled
-              or not record_group_satisfaction_ces_snippet_id
+              or not draft_ticket_group_satisfaction_ces_snippet_id
               or '#survey-csat' in draft_params.content
             }}
 
