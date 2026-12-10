@@ -66,6 +66,15 @@ class PageSection_ProfilesJiraIssue extends Extension_PageSection {
 				DAO_JiraIssue::delete($id);
 				
 			} else {
+				if (!($model = DAO_JiraIssue::get($id)))
+					DevblocksPlatform::dieWithHttpError(null, 404);
+				
+				if (!$active_worker->hasPriv(sprintf("contexts.%s.update", Context_JiraIssue::ID)))
+					throw new Exception_DevblocksAjaxValidationError(DevblocksPlatform::translate('error.core.no_acl.edit'));
+				
+				if (!Context_JiraIssue::isWriteableByActor($model, $active_worker))
+					throw new Exception_DevblocksAjaxValidationError(DevblocksPlatform::translate('error.core.no_acl.edit'));
+				
 				// Custom field saves
 				$field_ids = DevblocksPlatform::importGPC($_POST['field_ids'] ?? null, 'array', []);
 				if (!DAO_CustomFieldValue::handleFormPost(Context_JiraIssue::ID, $id, $field_ids, $error))
