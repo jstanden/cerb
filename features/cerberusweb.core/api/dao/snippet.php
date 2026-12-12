@@ -538,6 +538,9 @@ class SearchFields_Snippet extends DevblocksSearchFields {
 			case self::VIRTUAL_USABLE_BY:
 				return self::_getWhereSQLForUsableBy($param, self::getPrimaryKey());
 				
+			case DevblocksSearchField::VIRTUAL_OWNER_ACL:
+				return self::_getWhereSQLFromOwnerAcl($param, 'snippet');
+				
 			default:
 				if(DevblocksPlatform::strStartsWith($param->field, 'cf_')) {
 					return self::_getWhereSQLFromCustomFields($param);
@@ -956,6 +959,17 @@ class View_Snippet extends C4_AbstractView implements IAbstractView_Subtotals, I
 			$this->renderSortAsc,
 			$this->renderTotal
 		);
+	}
+	
+	function getParams($parse_placeholders=true) {
+		$params = parent::getParams($parse_placeholders);
+		
+		// (ACL) Always exclude records the active worker can't read. This is applied at query time
+		// (not stored), so a worker's own filters or search query can't override it.
+		if(($acl_param = CerberusContexts::getOwnerAclParam()))
+			$params['req_owner_acl'] = $acl_param;
+		
+		return $params;
 	}
 	
 	function getData() {
