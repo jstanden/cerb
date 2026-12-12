@@ -1,6 +1,7 @@
 <?php
 namespace Cerb\AutomationBuilder\Action;
 
+use CerberusContexts;
 use DevblocksDictionaryDelegate;
 use DevblocksPlatform;
 use Exception_DevblocksAutomationError;
@@ -115,7 +116,8 @@ class RecordUpsertAction extends AbstractAction {
 				));
 			}
 			
-			list($results, $total) = $view->getData();
+			// Automations control their own access to records
+			list($results, $total) = CerberusContexts::runWithoutOwnerAcl(fn() => $view->getData());
 			
 			// If the results were limited to a single result, treat that as the entire set
 			if($view->renderLimit == 1)

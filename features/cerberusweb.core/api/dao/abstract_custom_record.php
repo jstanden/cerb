@@ -622,6 +622,9 @@ class SearchFields_AbstractCustomRecord extends DevblocksSearchFields {
 			case self::VIRTUAL_WATCHERS:
 				return self::_getWhereSQLFromWatchersField($param, $context_name, self::getPrimaryKey());
 			
+			case DevblocksSearchField::VIRTUAL_OWNER_ACL:
+				return self::_getWhereSQLFromOwnerAcl($param, $table_name);
+			
 			default:
 				if(DevblocksPlatform::strStartsWith($param->field, 'cf_')) {
 					return self::_getWhereSQLFromCustomFields($param);
@@ -778,6 +781,17 @@ class View_AbstractCustomRecord extends C4_AbstractView implements IAbstractView
 			$this->renderSortAsc,
 			$this->renderTotal
 		);
+	}
+	
+	function getParams($parse_placeholders=true) {
+		$params = parent::getParams($parse_placeholders);
+		
+		// (ACL) Always exclude records the active worker can't read. This is applied at query time
+		// (not stored), so a worker's own filters or search query can't override it.
+		if(($acl_param = CerberusContexts::getOwnerAclParam(allow_unassigned: true)))
+			$params['req_owner_acl'] = $acl_param;
+		
+		return $params;
 	}
 	
 	function getData() {

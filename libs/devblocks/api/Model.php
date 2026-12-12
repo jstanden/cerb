@@ -1395,6 +1395,36 @@ abstract class DevblocksSearchFields implements IDevblocksSearchFields {
 		return null;
 	}
 	
+	/**
+	 * The value is `[owner_context => owner_ids[]]`, where null matches any ID.
+	 * @see CerberusContexts::getOwnerAclParam()
+	 */
+	static function _getWhereSQLFromOwnerAcl(DevblocksSearchCriteria $param, string $table_name) : string {
+		if(!is_array($param->value))
+			return '0';
+		
+		$table_name = Cerb_ORMHelper::escape($table_name);
+		$wheres = [];
+		
+		foreach($param->value as $owner_context => $owner_ids) {
+			$owner_context = strval($owner_context);
+			$where = sprintf("%s.owner_context = %s", $table_name, Cerb_ORMHelper::qstr($owner_context));
+			
+			// Unassigned
+			if('' === $owner_context)
+				$where = sprintf("(%s OR %s.owner_context IS NULL)", $where, $table_name);
+			
+			if(is_null($owner_ids)) {
+				$wheres[] = $where;
+				
+			} elseif(($owner_ids = DevblocksPlatform::sanitizeArray($owner_ids, 'int'))) {
+				$wheres[] = sprintf("(%s AND %s.owner_context_id IN (%s))", $where, $table_name, implode(',', $owner_ids));
+			}
+		}
+		
+		return $wheres ? sprintf("(%s)", implode(' OR ', $wheres)) : '0';
+	}
+	
 	static function _getWhereSQLFromWatchersField(DevblocksSearchCriteria $param, $from_context, $pkey) {
 		switch($param->operator) {
 			case DevblocksSearchCriteria::OPER_CUSTOM:
@@ -3244,6 +3274,8 @@ class DevblocksSearchCriteria {
 };
 
 class DevblocksSearchField {
+	const VIRTUAL_OWNER_ACL = '*_owner_acl'; // internal, see CerberusContexts::getOwnerAclParam()
+	
 	public $token;
 	public $db_table;
 	public $db_column;

@@ -1,6 +1,7 @@
 <?php
 namespace Cerb\AutomationBuilder\Action;
 
+use CerberusContexts;
 use DevblocksDictionaryDelegate;
 use DevblocksPlatform;
 use Exception_DevblocksAutomationError;
@@ -107,7 +108,8 @@ class RecordSearchAction extends AbstractAction {
 					));
 				}
 
-				$models = $view->getDataAsObjects();
+				// Automations control their own access to records
+				$models = CerberusContexts::runWithoutOwnerAcl(fn() => $view->getDataAsObjects());
 
 				$record_dicts = DevblocksDictionaryDelegate::getDictionariesFromModels($models, $context_ext->id, $record_expand_keys);
 				

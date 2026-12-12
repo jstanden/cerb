@@ -51,14 +51,22 @@ class ProfileWidget_Visualization extends Extension_ProfileWidget {
 			
 			$error = null;
 			
-			if(!$cache_ttl || !($results = $cache->load($cache_key))) {
+			// (ACL) Results that depend on the viewer's readable owners are only cached for that worker
+			$owner_acl_uses = CerberusContexts::getOwnerAclUses();
+			$worker_cache_key = $cache_key . ':worker:' . $active_worker->id;
+			
+			if(!$cache_ttl || !($results = $cache->load($cache_key) ?: $cache->load($worker_cache_key))) {
 				if(false === ($results = $data_service->executeQuery($query, [], $error))) {
 					echo DevblocksPlatform::strEscapeHtml($error);
 					return;
 				}
 				
-				if($cache_ttl)
+				if($cache_ttl) {
+					if($owner_acl_uses != CerberusContexts::getOwnerAclUses())
+						$cache_key = $worker_cache_key;
+					
 					$cache->save($results, $cache_key, [], $cache_ttl);
+				}
 			}
 			
 			if(!is_string($results))

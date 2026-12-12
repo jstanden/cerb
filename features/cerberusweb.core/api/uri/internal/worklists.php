@@ -1940,7 +1940,9 @@ class PageSection_InternalWorklists extends Extension_PageSection {
 					$view->renderLimit = 1;
 					$view->renderPage = 0;
 					$view->renderTotal = false;
-					list($results) = $view->getData();
+					
+					// Match records the worker can't read, so they're skipped below rather than duplicated
+					list($results) = CerberusContexts::runWithoutOwnerAcl(fn() => $view->getData());
 					
 					if(!empty($results)) {
 						$meta['object_id'] = key($results);

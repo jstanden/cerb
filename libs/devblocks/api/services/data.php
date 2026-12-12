@@ -340,13 +340,23 @@ class _DevblocksDataService {
 		// (ACL) Results can differ by the viewer's readable groups, so never share them across scopes
 		$cache_key = 'data_query_' . sha1($query . '|' . $bindings_key . '|' . CerberusContexts::getGroupAclCacheScope());
 		
+		// (ACL) Results that depend on the viewer's readable owners are only cached for that worker
+		$owner_acl_uses = CerberusContexts::getOwnerAclUses();
+		$worker_cache_key = $cache_key . ':worker:' . intval(CerberusApplication::getActiveWorker()?->id);
+		
 		if($cache_secs) {
-			if(
-				($results = $cache->load($cache_key))
-				&& is_array($results)
-				&& array_key_exists('results', $results)
-			) {
-				return $results['results'];
+			foreach([$cache_key, $worker_cache_key] as $load_key) {
+				if(
+					($results = $cache->load($load_key))
+					&& is_array($results)
+					&& array_key_exists('results', $results)
+				) {
+					// If our caller is also caching, let them know too
+					if($load_key == $worker_cache_key)
+						CerberusContexts::markOwnerAclUsed();
+					
+					return $results['results'];
+				}
 			}
 		}
 		
@@ -594,6 +604,9 @@ class _DevblocksDataService {
 		}
 		
 		if($cache_secs) {
+			if($owner_acl_uses != CerberusContexts::getOwnerAclUses())
+				$cache_key = $worker_cache_key;
+			
 			$cache->save(['results' => $results], $cache_key, [], $cache_secs);
 		}
 		
