@@ -1916,6 +1916,27 @@ class CerberusContexts {
 	}
 	
 	/**
+	 * A search criteria hiding admin-only records from everyone else. Returns null when no restriction applies.
+	 */
+	static public function getAdminAclParam() : ?DevblocksSearchCriteria {
+		if(self::$_owner_acl_bypass_depth || self::isGroupAclBypassed())
+			return null;
+		
+		// Even when the viewer is unrestricted, their results can't be shared with other workers
+		self::markOwnerAclUsed();
+		
+		if(!($worker = CerberusApplication::getActiveWorker()) || $worker->is_superuser)
+			return null;
+		
+		// Nothing is readable
+		return new DevblocksSearchCriteria(
+			DevblocksSearchField::VIRTUAL_OWNER_ACL,
+			DevblocksSearchCriteria::OPER_IN,
+			[]
+		);
+	}
+	
+	/**
 	 * A search criteria limiting owner-scoped records to those the active worker can read.
 	 * Mirrors isReadableByDelegateOwner(). Returns null when no restriction applies.
 	 */

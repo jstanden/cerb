@@ -471,6 +471,9 @@ class SearchFields_MailDeliveryLog extends DevblocksSearchFields {
 			case self::VIRTUAL_TRANSPORT_SEARCH:
 				return self::_getWhereSQLFromVirtualSearchField($param, CerberusContexts::CONTEXT_MAIL_TRANSPORT, 'mail_delivery_log.mail_transport_id');
 				
+			case DevblocksSearchField::VIRTUAL_OWNER_ACL:
+				return self::_getWhereSQLFromOwnerAcl($param, 'mail_delivery_log');
+				
 			default:
 				if(DevblocksPlatform::strStartsWith($param->field, 'cf_')) {
 					return self::_getWhereSQLFromCustomFields($param);
@@ -627,6 +630,17 @@ class View_MailDeliveryLog extends C4_AbstractView implements IAbstractView_Subt
 			$this->renderSortAsc,
 			$this->renderTotal
 		);
+	}
+	
+	function getParams($parse_placeholders=true) {
+		$params = parent::getParams($parse_placeholders);
+		
+		// (ACL) Only admins can read these records. This is applied at query time (not stored),
+		// so a worker's own filters or search query can't override it.
+		if(($acl_param = CerberusContexts::getAdminAclParam()))
+			$params['req_owner_acl'] = $acl_param;
+		
+		return $params;
 	}
 	
 	function getData() {
@@ -1035,8 +1049,8 @@ class Context_MailDeliveryLog extends Extension_DevblocksContext implements IDev
 	const URI = 'mail_delivery_log';
 	
 	static function isReadableByActor($models, $actor) {
-		// Everyone can read
-		return CerberusContexts::allowEverything($models);
+		// Only admin workers can read. Entries include the full content of outgoing mail from any group.
+		return self::isWriteableByActor($models, $actor);
 	}
 	
 	static function isWriteableByActor($models, $actor) {
