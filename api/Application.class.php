@@ -138,11 +138,12 @@ class CerberusApplication extends DevblocksApplication {
 	 * @return Model_Worker
 	 */
 	static function getActiveWorker() {
-		if(DevblocksPlatform::isStateless())
-			return null;
-
+		// An explicit worker doesn't need a session (e.g. cron running a queue job as the worker who queued it)
 		if(isset(self::$_active_worker))
 			return self::$_active_worker;
+
+		if(DevblocksPlatform::isStateless())
+			return null;
 
 		$visit = self::getVisit();
 		return (null != $visit)

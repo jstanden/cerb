@@ -2618,7 +2618,7 @@ class Context_Address extends Extension_DevblocksContext implements IDevblocksCo
 	
 	function importSaveObject(array $fields, array $custom_fields, array $meta) {
 		// Only admins can import an address's worker or mail transport
-		if(($active_worker = CerberusApplication::getActiveWorker()) && !$active_worker->is_superuser) {
+		if(!CerberusApplication::getActiveWorker()?->is_superuser) {
 			unset($fields[DAO_Address::WORKER_ID]);
 			unset($fields[DAO_Address::MAIL_TRANSPORT_ID]);
 		}
