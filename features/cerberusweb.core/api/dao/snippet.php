@@ -872,6 +872,17 @@ class View_Snippet extends C4_AbstractView implements IAbstractView_Subtotals, I
 		);
 	}
 	
+	function getParams($parse_placeholders=true) {
+		$params = parent::getParams($parse_placeholders);
+		
+		// (ACL) Always exclude records the active worker can't read. This is applied at query time
+		// (not stored), so a worker's own filters or search query can't override it.
+		if(($acl_param = CerberusContexts::getOwnerAclParam()))
+			$params['req_owner_acl'] = $acl_param;
+		
+		return $params;
+	}
+	
 	function getData() {
 		$objects = $this->_getDataBoundedTimed();
 		
