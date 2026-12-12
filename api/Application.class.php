@@ -2118,6 +2118,79 @@ class CerberusContexts {
 		);
 	}
 	
+	private static int $_owner_acl_bypass_depth = 0;
+	private static int $_owner_acl_uses = 0;
+	
+	/**
+	 * Run without the owner ACL on worklists. Only for callers that apply their own permissions: automations,
+	 * or upserts that must find an existing record before checking if the actor can modify it.
+	 */
+	public static function runWithoutOwnerAcl(callable $fn) {
+		self::$_owner_acl_bypass_depth++;
+		
+		try {
+			return $fn();
+		} finally {
+			self::$_owner_acl_bypass_depth--;
+		}
+	}
+	
+	/**
+	 * A counter that increases each time results depend on the viewer's owner ACL. Compare it before and after
+	 * running a query to know if its results can be shared between workers.
+	 */
+	public static function getOwnerAclUses() : int {
+		return self::$_owner_acl_uses;
+	}
+	
+	public static function markOwnerAclUsed() : void {
+		self::$_owner_acl_uses++;
+	}
+	
+	/**
+	 * A search criteria limiting owner-scoped records to those the active worker can read.
+	 * Mirrors isReadableByDelegateOwner(). Returns null when no restriction applies.
+	 */
+	public static function getOwnerAclParam(bool $allow_unassigned=false) : ?DevblocksSearchCriteria {
+		if(self::$_owner_acl_bypass_depth || self::isGroupAclBypassed())
+			return null;
+		
+		// Even when the viewer is unrestricted, their results can't be shared with other workers
+		self::markOwnerAclUsed();
+		
+		// A scoped actor (e.g. a bot's owner), or the active worker
+		if(!($actor = self::getGroupAclActor() ?? CerberusApplication::getActiveWorker()))
+			return null;
+		
+		// Everyone can read records owned by the app or a workflow
+		$owners = [
+			CerberusContexts::CONTEXT_APPLICATION => null,
+			CerberusContexts::CONTEXT_WORKFLOW => null,
+		];
+		
+		if($allow_unassigned)
+			$owners[''] = null;
+		
+		if(($actor = self::polymorphActorToDictionary($actor))) {
+			// Groups are null when unrestricted
+			if(null === ($group_ids = self::_getGroupIdsReadableByActor($actor)))
+				return null;
+			
+			$owners[CerberusContexts::CONTEXT_GROUP] = $group_ids;
+			
+			if($actor->_context == CerberusContexts::CONTEXT_WORKER) {
+				$owners[CerberusContexts::CONTEXT_WORKER] = [$actor->id];
+				$owners[CerberusContexts::CONTEXT_ROLE] = array_keys(DAO_WorkerRole::getReadableBy($actor->id));
+			}
+		}
+		
+		return new DevblocksSearchCriteria(
+			DevblocksSearchField::VIRTUAL_OWNER_ACL,
+			DevblocksSearchCriteria::OPER_IN,
+			$owners
+		);
+	}
+	
 	public static function filterModelsByActorReadable($context_class, $models, $actor) {
 		return array_intersect_key($models, array_flip(array_keys($context_class::isReadableByActor($models, $actor), true)));
 	}

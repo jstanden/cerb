@@ -803,10 +803,40 @@ abstract class DevblocksSearchFields implements IDevblocksSearchFields {
 			DevblocksSearchField::VIRTUAL_CONTEXT_LINK => self::_getWhereSQLFromContextLinksField($param, $context_name, $join_key),
 			DevblocksSearchField::VIRTUAL_HAS_FIELDSET => self::_getWhereSQLFromFieldset($param, $context_name, $join_key),
 			DevblocksSearchField::VIRTUAL_OWNER => self::_getWhereSQLFromContextAndID($param, 'owner_context', 'owner_context_id'),
+			DevblocksSearchField::VIRTUAL_OWNER_ACL => self::_getWhereSQLFromOwnerAcl($param),
 			DevblocksSearchField::VIRTUAL_SEARCH_INDEX => self::_getWhereSQLFromSearchIndexField($param, $join_key),
 			DevblocksSearchField::VIRTUAL_WATCHERS => self::_getWhereSQLFromWatchersField($param, $context_name, $join_key),
 			default => null,
 		};
+	}
+	
+	/**
+	 * The value is `[owner_context => owner_ids[]]`, where null matches any ID.
+	 * @see CerberusContexts::getOwnerAclParam()
+	 */
+	static function _getWhereSQLFromOwnerAcl(DevblocksSearchCriteria $param) : string {
+		if(!is_array($param->value))
+			return '0';
+		
+		$table_name = Cerb_ORMHelper::escape(static::getTableName());
+		$wheres = [];
+		
+		foreach($param->value as $owner_context => $owner_ids) {
+			$where = sprintf("%s.owner_context = %s", $table_name, Cerb_ORMHelper::qstr($owner_context));
+			
+			// Unassigned
+			if('' === $owner_context)
+				$where = sprintf("(%s OR %s.owner_context IS NULL)", $where, $table_name);
+			
+			if(is_null($owner_ids)) {
+				$wheres[] = $where;
+				
+			} elseif(($owner_ids = DevblocksPlatform::sanitizeArray($owner_ids, 'int'))) {
+				$wheres[] = sprintf("(%s AND %s.owner_context_id IN (%s))", $where, $table_name, implode(',', $owner_ids));
+			}
+		}
+		
+		return $wheres ? sprintf("(%s)", implode(' OR ', $wheres)) : '0';
 	}
 	
 	static function _getWhereSQLFromSearchIndexField(DevblocksSearchCriteria $param, $join_key) : string {
@@ -3293,6 +3323,7 @@ class DevblocksSearchField {
 	const VIRTUAL_CONTEXT_LINK = '*_context_link';
 	const VIRTUAL_HAS_FIELDSET = '*_has_fieldset';
 	const VIRTUAL_OWNER = '*_owner';
+	const VIRTUAL_OWNER_ACL = '*_owner_acl'; // internal, see CerberusContexts::getOwnerAclParam()
 	const VIRTUAL_COMMENTS_SEARCH = '*_comments_search';
 	const VIRTUAL_SEARCH_INDEX = '*_search_index';
 	const VIRTUAL_WATCHERS = '*_workers';

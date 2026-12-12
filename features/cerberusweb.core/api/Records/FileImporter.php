@@ -372,7 +372,9 @@ class FileImporter {
 		$view->addParams(array_values($sync_fields), true);
 		$view->renderLimit = 250;
 		$view->renderTotal = false;
-		list($data) = $view->getData();
+		
+		// Match records the worker can't read, so importRecords() skips them rather than creating duplicates
+		list($data) = CerberusContexts::runWithoutOwnerAcl(fn() => $view->getData());
 		
 		// Lazy add custom fields to the page (if we have custom fields)
 		if($has_custom_fields) {

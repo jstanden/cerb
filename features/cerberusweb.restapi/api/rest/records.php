@@ -139,7 +139,9 @@ class ChRest_Records extends Extension_RestController {
 		
 		$view->setAutoPersist(false);
 		$view->addParamsWithQuickSearch($query, true);
-		list($results, $total) = $view->getData();
+		
+		// Don't create a duplicate of a record the worker can't read (updating it checks their permissions)
+		list($results, $total) = CerberusContexts::runWithoutOwnerAcl(fn() => $view->getData());
 		
 		if(0 == $total) {
 			$this->_createContextRecord($context);

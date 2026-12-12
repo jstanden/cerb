@@ -431,7 +431,8 @@ class BotAction_RecordUpsert extends Extension_DevblocksEventAction {
 		$view->addParamsWithQuickSearch($query, true);
 		$view->renderTotal = true;
 		
-		list($results, $total) = $view->getData();
+		// Match records the active worker can't read (the create/update actions check the bot's permissions)
+		list($results, $total) = CerberusContexts::runWithoutOwnerAcl(fn() => $view->getData());
 		
 		if(0 == $total) {
 			$action = new BotAction_RecordCreate();
@@ -483,7 +484,8 @@ class BotAction_RecordUpsert extends Extension_DevblocksEventAction {
 		$view->addParamsWithQuickSearch($query, true);
 		$view->renderTotal = true;
 		
-		list($results, $total) = $view->getData();
+		// Match records the active worker can't read (the create/update actions check the bot's permissions)
+		list($results, $total) = CerberusContexts::runWithoutOwnerAcl(fn() => $view->getData());
 		
 		if(0 == $total) {
 			$action = new BotAction_RecordCreate();
