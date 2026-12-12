@@ -248,10 +248,20 @@ class DAO_Address extends Cerb_ORMHelper {
 		if(!self::_onBeforeUpdateByActorCheckContextPrivs($actor, $context, $id, $error))
 			return false;
 		
+		$address = $id ? DAO_Address::get($id) : null;
+		
+		// An email can't be changed once it's set (merge instead). Packages create blank records and fill them in.
+		if(
+			$address?->email
+			&& array_key_exists(self::EMAIL, $fields)
+			&& DevblocksPlatform::strLower(trim($fields[self::EMAIL] ?? '')) !== DevblocksPlatform::strLower($address->email)
+		) {
+			$error = "The email on an existing email address record can't be changed. Merge it into another email address record instead.";
+			return false;
+		}
+		
 		// Only admins can change an address's worker or mail transport
 		if(!CerberusContexts::isActorAnAdmin($actor)) {
-			$address = $id ? DAO_Address::get($id) : null;
-			
 			$admin_fields = [
 				self::WORKER_ID => $address->worker_id ?? 0,
 				self::MAIL_TRANSPORT_ID => $address->mail_transport_id ?? 0,
@@ -2624,6 +2634,9 @@ class Context_Address extends Extension_DevblocksContext implements IDevblocksCo
 			$meta['object_id'] = DAO_Address::create($fields);
 	
 		} else {
+			// The email on an existing record can't be changed
+			unset($fields[DAO_Address::EMAIL]);
+			
 			// Update
 			DAO_Address::update($meta['object_id'], $fields);
 		}
