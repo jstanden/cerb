@@ -645,7 +645,7 @@ class UmScLoginAuthenticator extends Extension_ScLoginAuthenticator {
 			if(null != ($address = DAO_Address::lookupAddress($register_email, false)) && !empty($address->contact_id))
 				throw new Exception_DevblocksValidationError("The provided email address is already associated with an account.");
 				
-			// Database matches ignore accents, so a similar address may be found instead
+			// The address found must be exactly the one being registered
 			if($address instanceof Model_Address && ($address->is_banned || DevblocksPlatform::strLower($address->email) !== $register_email))
 				throw new Exception_DevblocksValidationError("The provided email address is not available.");
 			
