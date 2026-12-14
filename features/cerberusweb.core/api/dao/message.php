@@ -1089,7 +1089,7 @@ class Model_Message extends DevblocksRecordModel {
 		return Storage_MessageContent::get($this, $fp);
 	}
 	
-	function getContentAsHtml($allow_images=false, &$filtering_results=null, $unstyled=false) {
+	function getContentAsHtml($allow_images=false, &$filtering_results=null, $unstyled=false, $is_outbound=false) {
 		// If we don't have an HTML part, or the given ID fails to load, HTMLify the regular content
 		if(empty($this->html_attachment_id) 
 			|| !($attachment = DAO_Attachment::get($this->html_attachment_id))) {
@@ -1157,6 +1157,10 @@ class Model_Message extends DevblocksRecordModel {
 			
 			$dirty_html = $tidy->repairString($dirty_html, $config, DB_CHARSET_CODE);
 		}
+		
+		// Links and images are only rewritten for display, never in outgoing mail
+		if($is_outbound)
+			return DevblocksPlatform::purifyHTML($dirty_html, true, true, [], $unstyled);
 		
 		$filter = new Cerb_HTMLPurifier_URIFilter_Email($allow_images);
 		
