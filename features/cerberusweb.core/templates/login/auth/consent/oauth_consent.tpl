@@ -1,5 +1,6 @@
 <form action="{devblocks_url}c=login&a=consent{/devblocks_url}" method="post" id="loginConsentForm">
 <input type="hidden" name="_csrf_token" value="{$csrf_token}">
+<input type="hidden" name="consent_id" value="{$consent_id}">
 
 <div style="vertical-align:middle;max-width:500px;margin:20px auto 20px auto;padding:5px 20px 20px 20px;border-radius:5px;box-shadow:0 0 5px var(--cerb-color-shadow-menu);">
 	{if !empty($error)}
