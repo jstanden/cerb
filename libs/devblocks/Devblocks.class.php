@@ -1661,8 +1661,11 @@ class DevblocksPlatform extends DevblocksEngine {
 	
 	static private $_purifier_configs = null;
 	
-	static function purifyHTMLOptions($inline_css=false, $untrusted=true, $unstyled=false) {
-		$config = self::$_purifier_configs[$inline_css][$untrusted][$unstyled] ?? null;
+	static function purifyHTMLOptions($inline_css=false, $untrusted=true, $unstyled=false, array $filters=[]) {
+		// Filters are added to the shared config, so each combination of filters needs its own
+		$filters_key = implode(',', array_map(fn($filter) => get_class($filter), $filters));
+		
+		$config = self::$_purifier_configs[$inline_css][$untrusted][$unstyled][$filters_key] ?? null;
 		
 		if(!$config) {
 			$config = HTMLPurifier_Config::createDefault();
@@ -1741,7 +1744,13 @@ class DevblocksPlatform extends DevblocksEngine {
 			);
 			$html_button->excludes = ['a','Formctrl','form','isindex','fieldset','iframe'];
 			
-			self::$_purifier_configs[$inline_css][$untrusted][$unstyled] = $config;
+			// If sanitizing links, add the `data-cerb-external-link` attrib using a pre-filter
+			foreach($filters as $filter) {
+				if($filter instanceof Cerb_HTMLPurifier_URIFilter_Email)
+					$config->getHTMLDefinition()->info['a']->attr_transform_pre[] = new Cerb_HTMLPurifier_AttrTransform_ExternalLink();
+			}
+			
+			self::$_purifier_configs[$inline_css][$untrusted][$unstyled][$filters_key] = $config;
 		}
 		
 		return $config;
@@ -1779,19 +1788,17 @@ class DevblocksPlatform extends DevblocksEngine {
 			}
 		}
 		
-		$config = self::purifyHTMLOptions($inline_css, $is_untrusted, $unstyled);
+		$config = self::purifyHTMLOptions($inline_css, $is_untrusted, $unstyled, $filters);
 		
-		$with_onclick = true;
+		// Only add the script when this call protects links. It includes the session's CSP nonce.
+		$with_onclick = false;
 		
 		if($filters) {
 			foreach ($filters as $filter) {
 				$config->getURIDefinition()->addFilter($filter, $config);
 				
-				// If sanitizing links, add the `data-cerb-external-link` attrib using a pre-filter
-				if($filter instanceof Cerb_HTMLPurifier_URIFilter_Email) {
-					$config->getHTMLDefinition()->info['a']->attr_transform_pre[] = new Cerb_HTMLPurifier_AttrTransform_ExternalLink();
+				if($filter instanceof Cerb_HTMLPurifier_URIFilter_Email)
 					$with_onclick = $filter->hasOnClick();
-				}
 			}
 		}
 		

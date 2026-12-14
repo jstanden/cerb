@@ -850,6 +850,26 @@ class DevblocksPlatformTest extends TestCase {
 		$this->assertEquals($expected, $actual);
 	}
 	
+	public function testPurifyHtmlOutbound() {
+		$dirty_html = '<a href="https://example.com/page">Example</a><img src="https://example.com/logo.png" alt="Logo"><script>alert(1);</script><a href="javascript:alert(1)">Bad</a>';
+		$expected = '<a href="https://example.com/page" target="_blank" rel="noreferrer noopener">Example</a><img src="https://example.com/logo.png" alt="Logo"><a>Bad</a>';
+		
+		// Content displayed to workers has protected links (with a script) and proxied images
+		$filter = new Cerb_HTMLPurifier_URIFilter_Email(true);
+		$actual = DevblocksPlatform::purifyHTML($dirty_html, true, true, [$filter]);
+		$this->assertStringContainsString('#cerb-external-link', $actual);
+		$this->assertStringContainsString('proxyImage', $actual);
+		$this->assertStringContainsString('<script', $actual);
+		
+		// Outgoing content has the original links and images, and no script, even after the display filter
+		$actual = DevblocksPlatform::purifyHTML($dirty_html, true, true);
+		$this->assertEquals($expected, trim($actual));
+		
+		// A script is never added to outgoing content
+		$actual = DevblocksPlatform::purifyHTML('<a href="#cerb-external-link">Example</a>', true, true);
+		$this->assertStringNotContainsString('<script', $actual);
+	}
+	
 	public function testExtractArrayValues() {
 		$array = [
 			['color' => 'red', 'material' => 'glass'],

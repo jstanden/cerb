@@ -1098,7 +1098,7 @@ class CerberusMail {
 						
 						if(in_array($message_properties['content_format'] ?? null, ['markdown','parsedown'])) {
 							if($message->html_attachment_id) {
-								$message_content = $message->getContentAsHtml();
+								$message_content = $message->getContentAsHtml(is_outbound: true);
 							} else {
 								$message_content = nl2br(DevblocksPlatform::strEscapeHtml($message->getContent()));
 							}
