@@ -278,6 +278,18 @@ class UmScContactController extends Extension_UmScController {
 		DevblocksPlatform::setHttpResponse(new DevblocksHttpResponse(array('portal',ChPortalHelper::getCode(),'contact','step2')));
 	}
 	
+	private function _getSituationFollowups(string $nature) : array {
+		$dispatch = DAO_CommunityToolProperty::getJson(ChPortalHelper::getCode(), self::PARAM_SITUATIONS, '[]');
+		
+		if(is_array($dispatch))
+		foreach($dispatch as $reason => $params) {
+			if(md5($reason) == $nature && empty($params['is_hidden']))
+				return is_array($params['followups'] ?? null) ? $params['followups'] : [];
+		}
+		
+		return [];
+	}
+	
 	private function _portalAction_doContactSend() {
 		$umsession = ChPortalHelper::getSession();
 		
@@ -306,14 +318,21 @@ class UmScContactController extends Extension_UmScController {
 		if(!$allow_cc)
 			$sCc = '';
 		
-		$aFieldIds = DevblocksPlatform::importGPC($_POST['field_ids'] ?? null, 'array', []);
-		$aFollowUpQ = DevblocksPlatform::importGPC($_POST['followup_q'] ?? null, 'array', []);
+		$sNature = strval($umsession->getProperty('support.write.last_nature', ''));
 		
 		$fields = DAO_CustomField::getByContext(CerberusContexts::CONTEXT_TICKET);
+		$workers = DAO_Worker::getAllActive();
+		
+		// Only use the questions and custom fields configured for this situation, in the order the form shows them
+		$aFollowUpQ = $aFieldIds = [];
+		
+		foreach($this->_getSituationFollowups($sNature) as $question => $field_id) {
+			$aFollowUpQ[] = strval($question);
+			$aFieldIds[] = is_scalar($field_id) && array_key_exists($field_id, $fields) ? intval($field_id) : 0;
+		}
 		
 		// Load the answers to any situational questions
 		$aFollowUpA = array();
-		if(is_array($aFollowUpQ))
 		foreach($aFollowUpQ as $idx => $q) {
 			// Only form values we were passed
 			if(!isset($_POST['followup_a_'.$idx]))
@@ -337,7 +356,7 @@ class UmScContactController extends Extension_UmScController {
 						
 						// Translate 'worker' fields into worker name (not ID)
 						case Model_CustomField::TYPE_WORKER:
-							if(null != ($worker = DAO_Worker::get($answer))) {
+							if(null != ($worker = $workers[intval($answer)] ?? null)) {
 								$aFollowUpA[$idx] = $worker->getName();
 							}
 							break;
@@ -357,8 +376,6 @@ class UmScContactController extends Extension_UmScController {
 		$umsession->setProperty('support.write.last_subject',$sSubject);
 		$umsession->setProperty('support.write.last_content',$sContent);
 		$umsession->setProperty('support.write.last_followup_a',$aFollowUpA);
-		
-		$sNature = $umsession->getProperty('support.write.last_nature', '');
 		
 		$captcha_enabled = DAO_CommunityToolProperty::get(ChPortalHelper::getCode(), self::PARAM_CAPTCHA_ENABLED, 1);
 		$captcha_session = $umsession->getProperty(UmScApp::SESSION_CAPTCHA, '');
@@ -542,6 +559,9 @@ class UmScContactController extends Extension_UmScController {
 						
 					case Model_CustomField::TYPE_WORKER:
 						@$value = DevblocksPlatform::importGPC($_POST['followup_a_'.$iIdx],'integer',0);
+						
+						if(!array_key_exists($value, $workers))
+							$value = null;
 						break;
 						
 					case Model_CustomField::TYPE_FILE:
@@ -567,6 +587,8 @@ class UmScContactController extends Extension_UmScController {
 							'field_id' => $iFieldId,
 							'context' => CerberusContexts::CONTEXT_TICKET,
 							'value' => $value,
+							// Don't change an existing ticket when the subject has its mask
+							'only_if_new' => true,
 						);
 			}
 		}

@@ -1794,6 +1794,9 @@ class CerberusParser {
 			if(!$cf_id || !array_key_exists($cf_id, $custom_fields))
 				continue;
 			
+			if(!empty($cf_data['only_if_new']) && !$model->getIsNew())
+				continue;
+			
 			// If we're setting fields on the ticket, find the ticket ID
 			if($cf_context == CerberusContexts::CONTEXT_TICKET && empty($cf_context_id))
 				$cf_context_id = $model->getTicketId();
