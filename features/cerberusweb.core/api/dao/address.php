@@ -56,7 +56,14 @@ class DAO_Address extends Cerb_ORMHelper {
 		$validation
 			->addField(self::EMAIL)
 			->string()
-			->setUnique('DAO_Address')
+			->setUniqueCallback(function($field, $value, $scope, &$error=null) {
+				// The default unique check is accent-insensitive, and addresses are matched exactly
+				if(!($address = DAO_Address::getByEmail($value)) || $address->id == ($scope['id'] ?? 0))
+					return true;
+				
+				$error = sprintf("A record already exists with this 'email' (%s). It must be unique.", $value);
+				return false;
+			})
 			->setNotEmpty(true)
 			->setRequired(true)
 			->addValidator($validation->validators()->email())
@@ -170,11 +177,14 @@ class DAO_Address extends Cerb_ORMHelper {
 			// Format the email address
 			$full_address = DevblocksPlatform::strLower($address['email']);
 			
-			$id = $db->GetOneMaster(sprintf("SELECT id FROM address WHERE email = %s", $db->qstr($full_address)));
+			$matches = $db->GetArrayMaster(sprintf("SELECT id, email FROM address WHERE email = %s", $db->qstr($full_address)));
 			
 			// If an email address is a duplicate, we can only set it on the same record
-			if($id && !in_array($id, $ids))
-				return NULL;
+			if(is_array($matches))
+			foreach($matches as $match) {
+				if(self::_isSameEmail($match['email'], $full_address) && !in_array($match['id'], $ids))
+					return NULL;
+			}
 			
 			$fields[self::EMAIL] = $full_address;
 			$fields[self::HOST] = substr($full_address, strpos($full_address, '@')+1);
@@ -566,17 +576,9 @@ class DAO_Address extends Cerb_ORMHelper {
 	 * @return Model_Address|null
 	 */
 	static function getByEmail($email) {
-		$db = DevblocksPlatform::services()->database();
+		$results = self::getByEmails([$email]);
 		
-		$results = self::getWhere(sprintf("%s = %s",
-			self::EMAIL,
-			$db->qstr(DevblocksPlatform::strLower($email))
-		));
-
-		if(!empty($results))
-			return array_shift($results);
-			
-		return NULL;
+		return $results ? array_shift($results) : NULL;
 	}
 	
 	/**
@@ -585,16 +587,33 @@ class DAO_Address extends Cerb_ORMHelper {
 	static function getByEmails(array $emails) {
 		$db = DevblocksPlatform::services()->database();
 		
-		$in_emails = implode(',', $db->qstrArray(array_map(function($email) {
-			return DevblocksPlatform::strLower($email);
-		}, $emails)));
+		if(!$emails)
+			return [];
 		
 		$results = self::getWhere(sprintf("%s IN (%s)",
 			self::EMAIL,
-			$in_emails
+			implode(',', $db->qstrArray(array_map(fn($email) => DevblocksPlatform::strLower($email), $emails)))
 		));
 		
-		return $results;
+		if(!is_array($results))
+			return [];
+		
+		// The column's collation ignores accents, so a match may be an address at a different domain
+		return array_filter($results, function($address) use ($emails) {
+			foreach($emails as $email) {
+				if(self::_isSameEmail($address->email, $email))
+					return true;
+			}
+			
+			return false;
+		});
+	}
+	
+	/**
+	 * Are these exactly the same email address? Only case and outer whitespace are ignored.
+	 */
+	private static function _isSameEmail($email_a, $email_b) : bool {
+		return trim(DevblocksPlatform::strLower($email_a)) === trim(DevblocksPlatform::strLower($email_b));
 	}
 	
 	static function getAllWithWorker() {
