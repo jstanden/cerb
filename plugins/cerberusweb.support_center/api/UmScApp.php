@@ -960,7 +960,13 @@ class UmScLoginAuthenticator extends Extension_ScLoginAuthenticator {
 			DAO_ConfirmationCode::delete($code->id);
 			
 			// Set new password
-			DAO_Contact::update($contact->id, DAO_Contact::getPasswordFields($password_new));
+			$fields = DAO_Contact::getPasswordFields($password_new);
+			DAO_Contact::update($contact->id, $fields);
+			
+			// Sign in with the new password
+			$contact->auth_password = $fields[DAO_Contact::AUTH_PASSWORD];
+			$contact->auth_salt = $fields[DAO_Contact::AUTH_SALT];
+			$contact->auth_method = $fields[DAO_Contact::AUTH_METHOD];
 			
 			// Log in the session
 			$umsession->login($contact);
