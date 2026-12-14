@@ -1222,9 +1222,13 @@ class PageSection_ProfilesAutomation extends Extension_PageSection {
 	 * launch from no surface at all is REFUSED (null + `$error`) rather than silently dropped -- a silent drop
 	 * would run the chat as nobody, which reads as a bug rather than a refusal.
 	 *
+	 * The surface is client-supplied too, so the worker must also be someone who can open it -- see
+	 * `_isAgentSurfaceAvailableTo()`.
+	 *
 	 * There is no per-agent audience yet: an agent enabled on a surface is offered to every worker there, so
-	 * this check is what makes the server agree with the launcher, not a narrower ACL. RESUME is already
-	 * bound -- `_profileAction_resumeInteraction()` checks the continuation's `worker_id`.
+	 * this check is what makes the server agree with the launcher, not a narrower ACL. A tool that needs one
+	 * checks `transcript_user_*` in its own automation. RESUME is already bound --
+	 * `_profileAction_resumeInteraction()` checks the continuation's `worker_id`.
 	 */
 	private function _agentStateFor(array &$interaction_params, array $caller, ?string &$error=null) : ?array {
 		$error = null;
@@ -1241,7 +1245,11 @@ class PageSection_ProfilesAutomation extends Extension_PageSection {
 		
 		$surface = $this->_agentSurfaceForCaller($caller);
 		
-		if('' === $surface || !\Cerb\Agent\Config::isEnabledOn(DAO_Agent::getConfig($worker->id), $surface)) {
+		if(
+			'' === $surface
+			|| !$this->_isAgentSurfaceAvailableTo($surface, CerberusApplication::getActiveWorker())
+			|| !\Cerb\Agent\Config::isEnabledOn(DAO_Agent::getConfig($worker->id), $surface)
+		) {
 			$error = "This agent isn't available here.";
 			return null;
 		}
@@ -1255,19 +1263,39 @@ class PageSection_ProfilesAutomation extends Extension_PageSection {
 	/**
 	 * The agent surface a launch came from, as the launchers name it: the global command bar, or an agent
 	 * pane's `component`. Anything else is not an agent surface and resolves to ''.
+	 *
+	 * A posted `component` wins for the command bar as well, because that's what the run resolves the agent's
+	 * per-surface config from (`AutomationTrigger_InteractionWorkerAgent::getAgentSurfaceKey()`). The surface
+	 * we check has to be the surface that runs.
 	 */
 	private function _agentSurfaceForCaller(array $caller) : string {
 		$name = trim(strval($caller['name'] ?? ''));
+		$params = $caller['params'] ?? [];
+		$component = is_array($params) ? trim(strval($params['component'] ?? '')) : '';
 		
 		if(Toolbar_GlobalMenu::ID === $name)
-			return \Cerb\Agent\Pane\Launchers::SURFACE_COMMANDBAR;
+			return $component ?: \Cerb\Agent\Pane\Launchers::SURFACE_COMMANDBAR;
 		
-		if(\Cerb\Agent\Pane\Launchers::CALLER_NAME === $name) {
-			$params = $caller['params'] ?? [];
-			return is_array($params) ? trim(strval($params['component'] ?? '')) : '';
-		}
+		if(\Cerb\Agent\Pane\Launchers::CALLER_NAME === $name)
+			return $component;
 		
 		return '';
+	}
+	
+	/**
+	 * Can this worker open the editor that hosts a surface? These mirror the hosts' own checks, so a host that
+	 * changes who may open it changes here too. A surface that isn't listed is open to every worker.
+	 */
+	private function _isAgentSurfaceAvailableTo(string $surface, ?Model_Worker $worker) : bool {
+		if(!$worker)
+			return false;
+		
+		return match($surface) {
+			'automation', 'automation_scripting', 'data_query', 'icon' => (bool) $worker->is_superuser,
+			// The global rules are admin-only, but a group's managers edit its own routing
+			'mail_routing' => (bool) $worker->isGroupManager(),
+			default => true,
+		};
 	}
 
 	private function _startBotInteractionAsAutomation(Model_Automation $automation) : void {
