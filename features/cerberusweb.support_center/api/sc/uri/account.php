@@ -533,8 +533,9 @@ class UmScAccountController extends Extension_UmScController {
 			];
 			DAO_Contact::update($active_contact->id, $fields);
 			
-			// Update the new password
-			$active_contact->auth_password = md5($active_contact->auth_salt.md5($change_password));
+			// Stay signed in with the new password
+			$active_contact->auth_salt = $fields[DAO_Contact::AUTH_SALT];
+			$active_contact->auth_password = $fields[DAO_Contact::AUTH_PASSWORD];
 			$umsession->login($active_contact);
 			
 			$tpl->assign('success', true);

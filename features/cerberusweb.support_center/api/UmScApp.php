@@ -1067,10 +1067,15 @@ class UmScLoginAuthenticator extends Extension_ScLoginAuthenticator {
 			
 			// Set new password
 			$salt = CerberusApplication::generatePassword(8);
-			DAO_Contact::update($contact->id, [
+			$fields = [
 				DAO_Contact::AUTH_SALT => $salt,
 				DAO_Contact::AUTH_PASSWORD => md5($salt.md5($password_new)),
-			]);
+			];
+			DAO_Contact::update($contact->id, $fields);
+			
+			// Sign in with the new password
+			$contact->auth_salt = $fields[DAO_Contact::AUTH_SALT];
+			$contact->auth_password = $fields[DAO_Contact::AUTH_PASSWORD];
 			
 			// Log in the session
 			$umsession->login($contact);
