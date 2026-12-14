@@ -1,6 +1,7 @@
 <div class="cerb-login-bg">
 <form action="{devblocks_url}c=login&a=consent{/devblocks_url}" method="post" id="loginConsentForm">
 <input type="hidden" name="_csrf_token" value="{$csrf_token}">
+<input type="hidden" name="consent_id" value="{$consent_id}">
 
 <div class="cerb-login-card cerb-ui-panel cerb-ui-panel--filled">
 	<div class="cerb-login-brand">

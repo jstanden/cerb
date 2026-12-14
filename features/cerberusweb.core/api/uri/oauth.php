@@ -123,6 +123,8 @@ class Controller_OAuth extends DevblocksControllerExtension {
 					
 					$login_state = CerbLoginWorkerAuthState::getInstance()
 						->setIsConsentRequired([
+								// The consent form posts this back, so it only answers the request it showed
+								'id' => bin2hex(random_bytes(16)),
 								'client_id' => $oauth_client_id,
 								'scopes' => $oauth_scopes,
 							])

@@ -36,6 +36,7 @@ class Page_Login extends CerberusPageExtension {
 			'auth.failed' => "Authentication failed.",
 			'confirm.failed' => "The given confirmation code doesn't match the one on file.",
 			'confirm.invalid' => "The given confirmation code is invalid.",
+			'consent.changed' => "A newer request replaced the one you were viewing. Please review it before continuing.",
 			'email.invalid' => "The provided email address is not valid.",
 			'email.unavailable' => "The provided email address is not available.",
 			'mfa.failed' => "The security code you entered is incorrect.",
@@ -394,11 +395,19 @@ class Page_Login extends CerberusPageExtension {
 		// Consent is only recorded from the posted form, so the global CSRF check applies
 		if('POST' == DevblocksPlatform::getHttpMethod() && array_key_exists('accept', $_POST)) {
 			$accept = DevblocksPlatform::importGPC($_POST['accept'] ?? null, 'integer', 0);
+			$consent_id = DevblocksPlatform::importGPC($_POST['consent_id'] ?? null, 'string', '');
 			
 			$consent_params = $login_state->isConsentRequired();
 			
 			if(!is_array($consent_params))
 				$consent_params = [];
+			
+			// Another authorization request may have replaced the one this form was showing. Show the
+			// current one instead of recording an answer to something the worker hasn't seen.
+			if(!$consent_id || !hash_equals(strval($consent_params['id'] ?? ''), $consent_id)) {
+				$query = ['error' => 'consent.changed'];
+				DevblocksPlatform::redirect(new DevblocksHttpRequest(['login','consent'], $query), 0);
+			}
 			
 			$consent_scope_ids = array_map(function($scope) {
 				return $scope->getIdentifier();
@@ -436,6 +445,8 @@ class Page_Login extends CerberusPageExtension {
 			/* @var $oauth_requested_scopes Cerb_OAuth2ScopeEntity[] */
 			
 			$tpl->assign('oauth_app', $oauth_app);
+			$tpl->assign('consent_id', $consent_params['id'] ?? '');
+			$tpl->assign('error', DevblocksPlatform::importGPC($_GET['error'] ?? null, 'string', ''));
 			
 			$scopes = [];
 			
