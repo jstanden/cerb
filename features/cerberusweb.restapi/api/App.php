@@ -219,6 +219,17 @@ class Ch_RestFrontController implements DevblocksHttpRequestHandler {
 			if(false == ($oauth_app = DAO_OAuthApp::getByClientId($oauth_client_id)))
 				throw new Exception_Devblocks("Invalid OAuth2 client.");
 			
+			// The signed claims must match the worker and app this token was issued to
+			
+			$oauth_token = DAO_OAuthToken::getAccessToken($http_request->getAttribute('oauth_access_token_id'));
+			
+			if(
+				!$oauth_token
+				|| $oauth_token->app_id != $oauth_app->id
+				|| $oauth_token->worker_id != $http_request->getAttribute('oauth_user_id')
+			)
+				throw \League\OAuth2\Server\Exception\OAuthServerException::accessDenied('Access token was issued to a different worker or app');
+			
 			// Set scopes
 			$oauth_scopes = $oauth_app->getScopes($http_request->getAttribute('oauth_scopes'));
 			
