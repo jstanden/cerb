@@ -17,8 +17,8 @@
 	<tr>
 		<td width="0%" nowrap="nowrap" align="right" class="cerb-u-text-uppercase cerb-u-text-muted cerb-u-fs-n1">{'message.header.from'|devblocks_translate|capitalize}:&nbsp;</td>
 		<td width="100%">
-			{$compose_cur_group = $groups[$draft->params.group_id]}
-			{$compose_cur_bucket = $buckets[$draft->params.bucket_id]}
+			{$compose_cur_group = $groups[$draft->params.group_id|default:0]|default:null}
+			{$compose_cur_bucket = $buckets[$draft->params.bucket_id|default:0]|default:null}
 
 			<input type="hidden" name="group_id" id="composeGroupId{$popup_uniqid}" value="{$draft->params.group_id}">
 			<input type="hidden" name="bucket_id" id="composeBucketId{$popup_uniqid}" value="{$draft->params.bucket_id}">
@@ -194,8 +194,9 @@
 				<div class="cerb-ui-form--field" data-cerb-compose-html-template style="{$compose_half}{if !$is_html}display:none;{/if}">
 					<label class="cerb-ui-form--label">{'common.html_mail_template'|devblocks_translate|capitalize}</label>
 					<div class="cerb-ui-record-chooser" id="composeHtmlTemplateChooser{$popup_uniqid}">
-						{$compose_cur_template = $html_templates[$draft->params.html_template_id]}
-						{if $draft->params.html_template_id && $compose_cur_template}
+						{$compose_html_template_id = $draft->params.html_template_id|default:0}
+						{if $compose_html_template_id && isset($html_templates[$compose_html_template_id])}
+							{$compose_cur_template = $html_templates[$compose_html_template_id]}
 							<li data-context-id="{$compose_cur_template->id}" data-label="{$compose_cur_template->name}"></li>
 						{/if}
 					</div>
