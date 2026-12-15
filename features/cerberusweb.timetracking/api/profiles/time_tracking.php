@@ -355,8 +355,13 @@ class PageSection_ProfilesTimeTracking extends Extension_PageSection {
 	}
 	
 	private function _profileAction_startTimer() {
+		$active_worker = CerberusApplication::getActiveWorker();
+		
 		if('POST' != DevblocksPlatform::getHttpMethod())
 			DevblocksPlatform::dieWithHttpError(null, 405);
+		
+		if(!$active_worker->hasPriv(sprintf('contexts.%s.create', Context_TimeTracking::ID)))
+			DevblocksPlatform::dieWithHttpError(null, 403);
 		
 		DevblocksPlatform::services()->http()->setHeader('Content-Type', 'application/json; charset=utf-8');
 		
@@ -384,8 +389,13 @@ class PageSection_ProfilesTimeTracking extends Extension_PageSection {
 	}
 	
 	private function _profileAction_pauseTimerJson() {
+		$active_worker = CerberusApplication::getActiveWorker();
+		
 		if('POST' != DevblocksPlatform::getHttpMethod())
 			DevblocksPlatform::dieWithHttpError(null, 405);
+		
+		if(!$active_worker->hasPriv(sprintf('contexts.%s.create', Context_TimeTracking::ID)))
+			DevblocksPlatform::dieWithHttpError(null, 403);
 		
 		DevblocksPlatform::services()->http()->setHeader('Content-Type', 'application/json; charset=utf-8');
 		
