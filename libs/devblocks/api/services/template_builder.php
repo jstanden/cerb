@@ -76,7 +76,8 @@ class _DevblocksTwigSecurityPolicy implements SecurityPolicyInterface {
 		return $this->allowedFunctions;
 	}
 
-	public function checkSecurity($tags, $filters, $functions): void {
+	// Twig 3.28+ also passes the tests used by a template. Tests (e.g. `is record type`) aren't allow-listed.
+	public function checkSecurity($tags, $filters, $functions, array $tests = []): void {
 		foreach ($tags as $tag) {
 			if (!\in_array($tag, $this->allowedTags)) {
 				throw new SecurityNotAllowedTagError(sprintf('Tag "%s" is not allowed.', $tag), $tag);
