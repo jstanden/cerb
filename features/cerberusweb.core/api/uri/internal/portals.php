@@ -60,6 +60,10 @@ class PageSection_InternalPortals extends Extension_PageSection {
 			if(!Context_CommunityTool::isWriteableByActor($portal, $active_worker))
 				DevblocksPlatform::dieWithHttpError(null, 403);
 			
+			// Portal templates need the same role privilege as editing the portal record
+			if(!$active_worker->hasPriv(sprintf('contexts.%s.update', CerberusContexts::CONTEXT_PORTAL)))
+				DevblocksPlatform::dieWithHttpError(null, 403);
+			
 			$tpl->assign('portal', $portal);
 		}
 		
@@ -90,6 +94,10 @@ class PageSection_InternalPortals extends Extension_PageSection {
 			$tpl->assign('portal', $portal);
 			
 			if(!Context_CommunityTool::isWriteableByActor($portal, $active_worker))
+				DevblocksPlatform::dieWithHttpError(null, 403);
+			
+			// Portal templates need the same role privilege as editing the portal record
+			if(!$active_worker->hasPriv(sprintf('contexts.%s.update', CerberusContexts::CONTEXT_PORTAL)))
 				DevblocksPlatform::dieWithHttpError(null, 403);
 		}
 		
@@ -128,6 +136,10 @@ class PageSection_InternalPortals extends Extension_PageSection {
 		if(!Context_CommunityTool::isReadableByActor($portal, $active_worker))
 			DevblocksPlatform::dieWithHttpError(null, 403);
 		
+		// Portal templates need the same role privilege as editing the portal record
+		if(!$active_worker->hasPriv(sprintf('contexts.%s.update', CerberusContexts::CONTEXT_PORTAL)))
+			DevblocksPlatform::dieWithHttpError(null, 403);
+		
 		$tpl = DevblocksPlatform::services()->template();
 		$tpl->assign('view_id', $view_id);
 		$tpl->assign('portal', $portal);
@@ -154,6 +166,10 @@ class PageSection_InternalPortals extends Extension_PageSection {
 				throw new Exception_DevblocksAjaxError("Invalid import file.");
 			
 			if(!Context_CommunityTool::isWriteableByActor($portal, $active_worker))
+				throw new Exception_DevblocksAjaxError(DevblocksPlatform::translate('error.core.no_acl.edit'));
+			
+			// Portal templates need the same role privilege as editing the portal record
+			if(!$active_worker->hasPriv(sprintf('contexts.%s.update', CerberusContexts::CONTEXT_PORTAL)))
 				throw new Exception_DevblocksAjaxError(DevblocksPlatform::translate('error.core.no_acl.edit'));
 			
 			$fp = DevblocksPlatform::getTempFile();

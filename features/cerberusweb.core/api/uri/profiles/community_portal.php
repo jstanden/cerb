@@ -176,6 +176,10 @@ class PageSection_ProfilesCommunityPortal extends Extension_PageSection {
 		if(!Context_CommunityTool::isWriteableByActor($portal, $active_worker))
 			DevblocksPlatform::dieWithHttpError(null, 403);
 		
+		// Portal configuration needs the same role privilege as editing the portal record
+		if(!$active_worker->hasPriv(sprintf('contexts.%s.update', CerberusContexts::CONTEXT_PORTAL)))
+			DevblocksPlatform::dieWithHttpError(null, 403);
+		
 		if(false == ($extension = $portal->getExtension()))
 			DevblocksPlatform::dieWithHttpError(null, 404);
 		
@@ -199,6 +203,10 @@ class PageSection_ProfilesCommunityPortal extends Extension_PageSection {
 			return;
 		
 		if(!$active_worker || !Context_CommunityTool::isWriteableByActor($portal, $active_worker))
+			DevblocksPlatform::dieWithHttpError(null, 403);
+		
+		// Portal configuration needs the same role privilege as editing the portal record
+		if(!$active_worker->hasPriv(sprintf('contexts.%s.update', CerberusContexts::CONTEXT_PORTAL)))
 			DevblocksPlatform::dieWithHttpError(null, 403);
 		
 		if(false == ($extension = $portal->getExtension()))

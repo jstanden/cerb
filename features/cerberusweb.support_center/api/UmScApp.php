@@ -261,8 +261,12 @@ class UmScApp extends Extension_CommunityPortal {
 		$login_extensions_enabled = UmScApp::getLoginExtensionsEnabled(ChPortalHelper::getCode());
 		$tpl->assign('login_extensions_enabled', $login_extensions_enabled);
 		
-		$security_csp_img_srcs = DevblocksPlatform::parseCrlfString(
-			DAO_CommunityToolProperty::get(ChPortalHelper::getCode(), self::PARAM_SECURITY_CSP_IMG_SRC, null)
+		// Re-checked here too, so a value saved before validation can't add CSP directives
+		$security_csp_img_srcs = array_filter(
+			DevblocksPlatform::parseCrlfString(
+				DAO_CommunityToolProperty::get(ChPortalHelper::getCode(), self::PARAM_SECURITY_CSP_IMG_SRC, null)
+			),
+			fn($url) => self::isValidCspSource($url)
 		);
 		
 		DevblocksPlatform::services()->http()->setHeader(
@@ -489,6 +493,17 @@ class UmScApp extends Extension_CommunityPortal {
 		$tpl->display("devblocks:cerberusweb.support_center::portal/sc/profile/tabs/configuration/website.tpl");
 	}
 	
+	/**
+	 * A CSP source must be a single URL. Separators, whitespace and quotes would let an entry end the
+	 * `img-src` directive and add others (e.g. `https://example.com/;script-src ...`).
+	 */
+	public static function isValidCspSource(string $url) : bool {
+		if(preg_match('#[;,\s\'"]#', $url))
+			return false;
+		
+		return (bool) DevblocksPlatform::services()->validation()->validators()->url()($url);
+	}
+	
 	private function _profileSaveConfigTabWebsite(Model_CommunityTool $portal) {
 		$aVisibleModules = DevblocksPlatform::importGPC($_POST['visible_modules'] ?? null, 'array', []);
 		$aIdxModules = DevblocksPlatform::importGPC($_POST['idx_modules'] ?? null, 'array', []);
@@ -514,13 +529,9 @@ class UmScApp extends Extension_CommunityPortal {
 		
 		// Validate as URLs
 		if($security_csp_img_src) {
-			$validation = DevblocksPlatform::services()->validation();
-			
 			$security_csp_img_src = array_filter(
 				DevblocksPlatform::parseCrlfString($security_csp_img_src),
-				function($url) use ($validation) {
-					return $validation->validators()->url()($url);
-				},
+				fn($url) => self::isValidCspSource($url),
 			);
 			
 			$security_csp_img_src = implode("\n", $security_csp_img_src);
