@@ -1565,6 +1565,26 @@ class PageSection_InternalWorklists extends Extension_PageSection {
 	}
 	
 	private function _internalAction_parseImportFile() {
+		$active_worker = CerberusApplication::getActiveWorker();
+		
+		if('POST' != DevblocksPlatform::getHttpMethod())
+			DevblocksPlatform::dieWithHttpError(null, 405);
+		
+		$context = DevblocksPlatform::importGPC($_POST['context'] ?? null,'string','');
+		
+		// Uploading needs the same privileges as the other import steps
+		if(null == ($context_ext = Extension_DevblocksContext::get($context)))
+			DevblocksPlatform::dieWithHttpError(null, 404);
+		
+		if(!($context_ext instanceof IDevblocksContextImport))
+			DevblocksPlatform::dieWithHttpError(null, 403);
+		
+		if(!$active_worker->hasPriv(sprintf('contexts.%s.create', $context_ext->id)))
+			DevblocksPlatform::dieWithHttpError(null, 403);
+		
+		if(!$active_worker->hasPriv(sprintf('contexts.%s.import', $context_ext->id)))
+			DevblocksPlatform::dieWithHttpError(null, 403);
+		
 		$csv_file = $_FILES['csv_file'] ?? null;
 		
 		if(!is_array($csv_file) || !isset($csv_file['tmp_name']) || empty($csv_file['tmp_name']))
