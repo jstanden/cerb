@@ -4319,6 +4319,19 @@ class CerbPatch_Core_v12_0_0 {
 		}
 	}
 	
+	private function patchUpdateProjectBoardTaskClosePermissions() : void {
+		// ===========================================================================
+		// Update the built-in project board action to only close tasks the worker can modify
+		
+		if($this->_revision >= 1578) // 12.0.8
+			return;
+		
+		$path = realpath(APP_PATH . '/features/cerberusweb.core/assets/automations/') . '/cerb.projectBoard.action.task.close.json';
+		
+		if(file_exists($path) && null !== ($automation_data = json_decode(file_get_contents($path), true)))
+			DAO_Automation::importFromJson($automation_data);
+	}
+	
 	private function patchMailboxSslIgnoreValidation() : void {
 		// ===========================================================================
 		// Add `mailbox.ssl_ignore_validation`. Mailboxes now verify the mail server's TLS certificate by
