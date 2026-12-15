@@ -1027,9 +1027,27 @@ class Model_MailQueue extends DevblocksRecordModel {
 		if($this->hasParam('send_at'))
 			$properties['send_at'] = $this->getParam('send_at');
 		
-		if($this->hasParam('headers'))
-			$properties['headers'] = $this->getParam('headers');
-		
+		if($this->hasParam('headers')) {
+			$headers = $this->getParam('headers');
+
+			// A From: (or Sender:) override must be one of our configured sender addresses
+			if(is_array($headers)) {
+				foreach($headers as $header_key => $header_val) {
+					if(!in_array(strtolower(trim(strval($header_key))), ['from', 'sender']))
+						continue;
+
+					if(
+						!is_string($header_val)
+						|| !($address = CerberusMail::parseRfcAddress($header_val))
+						|| !DAO_Address::isLocalAddress($address['email'])
+					)
+						unset($headers[$header_key]);
+				}
+			}
+
+			$properties['headers'] = $headers;
+		}
+
 		return $properties;
 	}
 	

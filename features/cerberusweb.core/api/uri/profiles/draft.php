@@ -292,6 +292,18 @@ class PageSection_ProfilesDraft extends Extension_PageSection {
 		}
 	}
 	
+	private static function _keepDraftHeaders(array &$params, int $draft_id, Model_Worker $active_worker) : void {
+		unset($params['headers']);
+		
+		if(
+			$draft_id
+			&& ($draft = DAO_MailQueue::get($draft_id))
+			&& in_array($draft->worker_id, [0, $active_worker->id])
+			&& is_array($draft->params['headers'] ?? null)
+		)
+			$params['headers'] = $draft->params['headers'];
+	}
+	
 	function saveDraftCompose(&$error=null) {
 		$active_worker = CerberusApplication::getActiveWorker();
 		
@@ -318,6 +330,9 @@ class PageSection_ProfilesDraft extends Extension_PageSection {
 		unset($params['group_or_bucket_id']);
 		unset($params['custom_fieldset_deletes']);
 		unset($params['_csrf_token']);
+		
+		// Custom headers aren't set from the editor, but keep any an automation or the API put on this draft
+		self::_keepDraftHeaders($params, $draft_id, $active_worker);
 
 		// Workers can only compose from groups they're members of
 		if(!$active_worker->is_superuser) {
@@ -457,6 +472,9 @@ class PageSection_ProfilesDraft extends Extension_PageSection {
 		unset($params['ticket_mask']);
 		unset($params['custom_fieldset_deletes']);
 		unset($params['_csrf_token']);
+		
+		// Custom headers aren't set from the editor, but keep any an automation or the API put on this draft
+		self::_keepDraftHeaders($params, $draft_id, $active_worker);
 		
 		// Only keep attachments the worker can already download
 		if(array_key_exists('file_ids', $params))
