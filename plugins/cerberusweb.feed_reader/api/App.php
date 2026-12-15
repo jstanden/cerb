@@ -8,7 +8,7 @@ class FeedsCron extends CerberusCronPageExtension {
 		
 		if(is_array($feeds))
 		foreach($feeds as $feed_id => $feed) {
-			$rss = DevblocksPlatform::parseRss($feed->url);
+			$rss = DevblocksPlatform::parseRss($feed->url, public_only: true); // Feeds are added by workers
 			
 			if(isset($rss['items']) && is_array($rss['items']))
 			foreach($rss['items'] as $item) {

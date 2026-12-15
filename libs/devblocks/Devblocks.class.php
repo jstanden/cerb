@@ -713,7 +713,7 @@ class DevblocksPlatform extends DevblocksEngine {
 	/*
 	 * @deprecated
 	 */
-	static function curlExec($ch, $follow=false, $return=true, $hops=0) {
+	static function curlExec($ch, $follow=false, $return=true, $hops=0, bool $public_only=false) {
 		// Proxy
 		if(defined('DEVBLOCKS_HTTP_PROXY') && DEVBLOCKS_HTTP_PROXY) {
 			curl_setopt($ch, CURLOPT_PROXY, DEVBLOCKS_HTTP_PROXY);
@@ -741,6 +741,27 @@ class DevblocksPlatform extends DevblocksEngine {
 			);
 			
 			return false;
+		}
+		
+		// Callers opting in to public-only destinations (e.g. URLs a worker provides) get the same
+		// per-hop check as the Guzzle path. An unresolvable host is refused, since it has no address to vet.
+		if($public_only) {
+			$is_public = !empty($vetted['ips']);
+			
+			foreach($vetted['ips'] as $ip) {
+				if(!DevblocksHttpEgressFilter::isPublicIp($ip))
+					$is_public = false;
+			}
+			
+			if(!$is_public) {
+				DevblocksPlatform::logError(
+					sprintf('Refused to request %s: only public hosts are allowed',
+						$effective_url
+					)
+				);
+				
+				return false;
+			}
 		}
 		
 		// Pin the addresses we vetted, as the Guzzle path does, so DNS can't be re-pointed at the
@@ -785,7 +806,7 @@ class DevblocksPlatform extends DevblocksEngine {
 				// The recursion is what re-runs the check above against the new target, so a redirect
 				// into the metadata service is refused at the hop.
 				curl_setopt($ch, CURLOPT_URL, $status['redirect_url']);
-				return self::curlExec($ch, $follow, $return, $hops + 1);
+				return self::curlExec($ch, $follow, $return, $hops + 1, $public_only);
 			}
 			
 			return $out;
@@ -1879,7 +1900,7 @@ class DevblocksPlatform extends DevblocksEngine {
 		return (string) $text;
 	}
 	
-	static function parseRss($url) {
+	static function parseRss($url, bool $public_only=false) {
 		// [TODO] curl | file_get_contents() support
 		
 		// Handle 'feed://' scheme
@@ -1896,7 +1917,7 @@ class DevblocksPlatform extends DevblocksEngine {
 			$user_agent = 'Cerb ' . APP_VERSION . ' (Build ' . APP_BUILD . ')';
 			curl_setopt($ch, CURLOPT_USERAGENT, $user_agent);
 			
-			$data = DevblocksPlatform::curlExec($ch, true);
+			$data = DevblocksPlatform::curlExec($ch, true, public_only: $public_only);
 			curl_close($ch);
 			
 		} else {
