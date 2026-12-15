@@ -197,7 +197,7 @@ class FileImporter {
 		];
 	}
 	
-	public function bulkFormatRecordFields(array $results, Mapping $mapping) : array {
+	public function bulkFormatRecordFields(array $results, Mapping $mapping, bool $create_missing=true) : array {
 		$field = $mapping->getFields();
 		$context_keys = $this->getRecordKeys();
 		
@@ -218,7 +218,7 @@ class FileImporter {
 				// Efficiently bulk look up addresses
 				case 'ctx_' . CerberusContexts::CONTEXT_ADDRESS:
 					$addresses = array_column(
-						DAO_Address::lookupAddresses(array_filter($distinct_values), true),
+						DAO_Address::lookupAddresses(array_filter($distinct_values), $create_missing),
 						'id',
 						'email'
 					);
@@ -232,7 +232,7 @@ class FileImporter {
 				// Efficiency bulk lookup orgs
 				case 'ctx_' . CerberusContexts::CONTEXT_ORG:
 					$orgs = array_column(
-						array_map(fn($v) => DAO_ContactOrg::lookup($v, true), array_filter($distinct_values)),
+						array_map(fn($v) => DAO_ContactOrg::lookup($v, $create_missing), array_filter($distinct_values)),
 						'id',
 						'name'
 					);

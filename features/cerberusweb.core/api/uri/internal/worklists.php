@@ -929,9 +929,35 @@ class PageSection_InternalWorklists extends Extension_PageSection {
 		$tpl->display('devblocks:cerberusweb.core::internal/import/popup_upload.tpl');
 	}
 	
+	/**
+	 * Every import step needs an importable record type and permission to create and import it.
+	 */
+	private function _requireImportPrivs(string $context) : Extension_DevblocksContext {
+		$active_worker = CerberusApplication::getActiveWorker();
+
+		if(!($context_ext = Extension_DevblocksContext::get($context)))
+			DevblocksPlatform::dieWithHttpError(null, 404);
+
+		if(!($context_ext instanceof IDevblocksContextImport))
+			DevblocksPlatform::dieWithHttpError(null, 403);
+
+		if(!$active_worker->hasPriv(sprintf('contexts.%s.create', $context_ext->id)))
+			DevblocksPlatform::dieWithHttpError(null, 403);
+
+		if(!$active_worker->hasPriv(sprintf('contexts.%s.import', $context_ext->id)))
+			DevblocksPlatform::dieWithHttpError(null, 403);
+
+		return $context_ext;
+	}
+
 	private function _internalAction_parseImportFile() {
+		if('POST' != DevblocksPlatform::getHttpMethod())
+			DevblocksPlatform::dieWithHttpError(null, 405);
+
+		$this->_requireImportPrivs(DevblocksPlatform::importGPC($_POST['context'] ?? null, 'string', ''));
+
 		$file = $_FILES['import_file'] ?? null;
-		
+
 		if(!is_array($file) || empty($file['tmp_name'] ?? null))
 			DevblocksPlatform::dieWithHttpError(null, 404);
 		
@@ -1092,10 +1118,15 @@ class PageSection_InternalWorklists extends Extension_PageSection {
 	
 	private function _internalAction_importPreview() {
 		$tpl = DevblocksPlatform::services()->template();
-		
+
+		if('POST' != DevblocksPlatform::getHttpMethod())
+			DevblocksPlatform::dieWithHttpError(null, 405);
+
 		$context = DevblocksPlatform::importGPC($_POST['context'] ?? null, 'string','');
 		$import_token = DevblocksPlatform::importGPC($_POST['import_token'] ?? null, 'string','');
-		
+
+		$this->_requireImportPrivs($context);
+
 		$field = DevblocksPlatform::importGPC($_POST['field'] ?? null, 'array', []);
 		$column = DevblocksPlatform::importGPC($_POST['column'] ?? null, 'array', []);
 		$column_custom = DevblocksPlatform::importGPC($_POST['column_custom'] ?? null, 'array', []);
@@ -1122,7 +1153,8 @@ class PageSection_InternalWorklists extends Extension_PageSection {
 				$line_offsets
 			);
 			
-			$preview = $importer->bulkFormatRecordFields($preview, $mapping);
+			// A preview only shows existing orgs and addresses, and creates nothing
+			$preview = $importer->bulkFormatRecordFields($preview, $mapping, create_missing: false);
 			
 			// Strip the raw line data
 			$preview = array_map(fn($record) => array_diff_key($record, ['line'=>true]), $preview);
