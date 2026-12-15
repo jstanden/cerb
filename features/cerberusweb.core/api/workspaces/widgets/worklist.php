@@ -204,7 +204,12 @@ class WorkspaceWidget_Worklist extends Extension_WorkspaceWidget implements ICer
 		if(empty($context_ext))
 			return [];
 		
-		$models = $view->getDataAsObjects();
+		// (ACL) Only export records the active worker can read
+		$models = CerberusContexts::filterModelsByActorReadable(
+			get_class($context_ext->createInstance()),
+			$view->getDataAsObjects(),
+			CerberusApplication::getActiveWorker()
+		);
 		
 		/*
 		 * [TODO] This should be able to reuse lazy loads (e.g. every calendar_event may share
