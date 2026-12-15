@@ -142,6 +142,18 @@ if($revision < 1492) { // 11.1.13
 }
 
 // ===========================================================================
+// Update the built-in project board action to only close tasks the worker can modify
+
+if($revision < 1493) { // 11.1.19
+	$path = realpath(APP_PATH . '/features/cerberusweb.core/assets/automations/') . '/cerb.projectBoard.action.task.close.json';
+	
+	if(file_exists($path) && null !== ($automation_data = json_decode(file_get_contents($path), true)))
+		DAO_Automation::importFromJson($automation_data);
+	
+	unset($automation_data);
+}
+
+// ===========================================================================
 // Finish up
 
 return TRUE;
