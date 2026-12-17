@@ -635,10 +635,31 @@ class View_WorkspaceList extends C4_AbstractView implements IAbstractView_Subtot
 		];
 
 		$this->addColumnsHidden([
+			SearchFields_WorkspaceList::OPTIONS_JSON,
+			SearchFields_WorkspaceList::PARAMS_EDITABLE_JSON,
+			SearchFields_WorkspaceList::PARAMS_REQUIRED_JSON,
+			SearchFields_WorkspaceList::PARAMS_REQUIRED_QUERY,
 			SearchFields_WorkspaceList::VIRTUAL_TAB_SEARCH,
 		]);
 
 		$this->doResetCriteria();
+	}
+	
+	function getParams($parse_placeholders=true) {
+		$params = parent::getParams($parse_placeholders);
+		
+		// (ACL) Only worklists on workspace pages the worker can read. This is applied at query time
+		// (not stored), so a worker's own filters or search query can't override it.
+		if(CerberusContexts::getAdminAclParam()) {
+			$actor = CerberusContexts::getGroupAclActor() ?? CerberusApplication::getActiveWorker();
+			$pages = DAO_WorkspacePage::getAll();
+			$readable_page_ids = array_keys(array_filter(Context_WorkspacePage::isReadableByActor($pages, $actor) ?: [], fn($priv) => true === $priv));
+			$tab_ids = $readable_page_ids ? array_keys(DAO_WorkspaceTab::getByPageIds($readable_page_ids)) : [];
+			
+			$params['req_owner_acl'] = new DevblocksSearchCriteria(SearchFields_WorkspaceList::WORKSPACE_TAB_ID, DevblocksSearchCriteria::OPER_IN, $tab_ids ?: [-1]);
+		}
+		
+		return $params;
 	}
 	
 	/**
