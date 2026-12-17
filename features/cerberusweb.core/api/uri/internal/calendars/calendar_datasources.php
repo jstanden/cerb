@@ -125,7 +125,12 @@ class CalendarDatasource_Worklist extends Extension_CalendarDatasource {
 				$worklist_model = $params['worklist_model'];
 				$view_id = sprintf("calendar%d_worklist%d", $calendar->id, $series_idx);
 				
-				if(false != ($view = C4_AbstractViewLoader::unserializeViewFromAbstractJson($worklist_model, $view_id))) {
+				if(
+					false != ($view = C4_AbstractViewLoader::unserializeViewFromAbstractJson($worklist_model, $view_id))
+					// (ACL) The rows must be of the type the series declares (it's what we check below)
+					&& ($view_context_ext = Extension_DevblocksContext::getByViewClass(get_class($view), false))
+					&& $view_context_ext->id == $context_ext->id
+				) {
 					/* @var $view C4_AbstractView */
 					
 					@$field_start_date = $params['field_start_date'] ?: '';
