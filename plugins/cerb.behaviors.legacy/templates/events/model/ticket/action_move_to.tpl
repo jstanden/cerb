@@ -30,7 +30,7 @@ $(function() {
 				"id":"{$group_id}",
 				"buckets":[
 				{foreach from=$group_buckets.$group_id item=bucket key=bucket_id name=buckets}
-					{ "id":{$bucket_id},"name":"{$bucket->name}" }{if !$smarty.foreach.buckets.last},{/if}
+					{ "id":{$bucket_id},"name":"{$bucket->name|escape:'javascript' nofilter}" }{if !$smarty.foreach.buckets.last},{/if}
 				{/foreach}
 				]
 			}{if !$smarty.foreach.groups.last},{/if}
@@ -46,7 +46,7 @@ $(function() {
 		var group_buckets = buckets[group_key];
 		
 		for(i in group_buckets.buckets) {
-			var $option = $('<option/>').attr('value',group_buckets.buckets[i].id).html(group_buckets.buckets[i].name);
+			var $option = $('<option/>').attr('value',group_buckets.buckets[i].id).text(group_buckets.buckets[i].name);
 			$select_bucket.append($option);
 		}
 		

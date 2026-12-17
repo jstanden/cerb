@@ -39,7 +39,7 @@ $(function() {
 				"id":"{$group_id}",
 				"buckets":[
 				{foreach from=$buckets_by_group.$group_id item=bucket key=bucket_id name=buckets}
-					{ "id":{$bucket_id},"name":"{$bucket->name}" }{if !$smarty.foreach.buckets.last},{/if}
+					{ "id":{$bucket_id},"name":"{$bucket->name|escape:'javascript' nofilter}" }{if !$smarty.foreach.buckets.last},{/if}
 				{/foreach}
 				]
 			}{if !$smarty.foreach.groups.last},{/if}
@@ -56,7 +56,7 @@ $(function() {
 		
 		for(i in group_buckets.buckets) {
 			var $checkbox = $('<input type="checkbox">').attr('name','{$namePrefix}[bucket_id][]').attr('value',group_buckets.buckets[i].id);
-			var $label = $('<label/>').html('&nbsp;' + group_buckets.buckets[i].name).prepend($checkbox);
+			var $label = $('<label/>').text('\u00a0' + group_buckets.buckets[i].name).prepend($checkbox);
 			$select_bucket.append($label).append($('<br>'));
 		}
 		
