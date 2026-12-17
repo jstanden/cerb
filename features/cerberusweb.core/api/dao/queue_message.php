@@ -169,13 +169,30 @@ class DAO_QueueMessage {
 	 * @param string $claim_id The `0x…` literal handed back by dequeue()
 	 * @return int messages renewed
 	 */
+	/**
+	 * Unquoted `0x…` literals for binary(16) uuid comparisons, from well-formed hex uuids only.
+	 */
+	private static function _uuidLiterals(array $uuids) : array {
+		$literals = [];
+		
+		foreach($uuids as $uuid) {
+			$hex = DevblocksPlatform::strLower(str_replace('-', '', strval($uuid)));
+			
+			if(preg_match('/^[0-9a-f]{32}$/', $hex))
+				$literals[] = '0x' . $hex;
+		}
+		
+		return $literals;
+	}
+	
 	static function renewClaims(array $uuids, string $claim_id) : int {
 		$db = DevblocksPlatform::services()->database();
 
 		if(!$uuids || '' === $claim_id)
 			return 0;
 
-		$literals = array_map(fn($uuid) => '0x' . str_replace('-', '', $db->escape($uuid)), $uuids);
+		if(!($literals = self::_uuidLiterals($uuids)))
+			return 0;
 
 		$db->ExecuteMaster(sprintf(
 			"UPDATE queue_message SET claimed_at=%d WHERE uuid IN (%s) AND status_id=%d AND claim_id=%s",
@@ -257,7 +274,8 @@ class DAO_QueueMessage {
 		if(!$message_uuids)
 			return;
 
-		$uuid_literals = array_map(fn($uuid) => '0x' . str_replace('-', '', $db->escape($uuid)), $message_uuids);
+		if(!($uuid_literals = self::_uuidLiterals($message_uuids)))
+			return;
 		
 		implode(',', $uuid_literals)
 			|> (fn($uuids) => sprintf("UPDATE queue_message SET status_id=%d, claim_id=NULL, claimed_at=0, processed_at=0, available_at=%d, retry_count=%d WHERE uuid IN (%s)", QueueMessageStatus::AVAILABLE->value, $available_at, $retry_count, $uuids))
@@ -271,10 +289,8 @@ class DAO_QueueMessage {
 		if(!$message_uuids)
 			return;
 		
-		$insert_values = array_map(
-			fn($uuid) => '0x' . str_replace('-', '', $db->escape($uuid)),
-			$message_uuids
-		);
+		if(!($insert_values = self::_uuidLiterals(is_array($message_uuids) ? $message_uuids : [$message_uuids])))
+			return;
 		
 		$db->ExecuteWriter(sprintf("UPDATE queue_message SET status_id=%d, processed_at=%d WHERE uuid IN (%s)",
 			$status->value,
@@ -330,7 +346,8 @@ class DAO_QueueMessage {
 			return [];
 
 		// Same raw-hex `0x…` literal idiom the DAO uses everywhere for `binary(16)` uuid comparisons.
-		$literals = array_map(fn($uuid) => '0x' . str_replace('-', '', $db->escape($uuid)), $uuids);
+		if(!($literals = self::_uuidLiterals($uuids)))
+			return [];
 
 		$rows = $db->GetArrayMaster(sprintf(
 			"SELECT LOWER(HEX(uuid)) AS uuid, status_id FROM queue_message WHERE uuid IN (%s)",
@@ -365,7 +382,8 @@ class DAO_QueueMessage {
 		if(!$uuids)
 			return [];
 
-		$literals = array_map(fn($uuid) => '0x' . str_replace('-', '', $db->escape($uuid)), $uuids);
+		if(!($literals = self::_uuidLiterals($uuids)))
+			return [];
 
 		$rows = $db->GetArrayMaster(sprintf(
 			"SELECT LOWER(HEX(uuid)) AS uuid, status_id, available_at, retry_count FROM queue_message WHERE uuid IN (%s)",
