@@ -438,9 +438,13 @@ class PageSection_ProfilesSnippet extends Extension_PageSection {
 		if(0 != strlen($owner) && $active_worker->is_superuser)
 			$do['owner'] = $owner;
 		
-		// Do: Status
-		if(0 != strlen($status))
+		// Do: Status (deleting requires the snippet delete privilege)
+		if(0 != strlen($status)) {
+			if('delete' == $status && !$active_worker->hasPriv(sprintf('contexts.%s.delete', CerberusContexts::CONTEXT_SNIPPET)))
+				DevblocksPlatform::dieWithHttpError(null, 403);
+			
 			$do['status'] = $status;
+		}
 		
 		// Do: Custom fields
 		$do = DAO_CustomFieldValue::handleBulkPost($do);
