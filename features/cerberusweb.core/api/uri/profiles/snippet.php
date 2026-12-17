@@ -434,8 +434,8 @@ class PageSection_ProfilesSnippet extends Extension_PageSection {
 		if(!$active_worker->hasPriv(sprintf("contexts.%s.update.bulk", CerberusContexts::CONTEXT_SNIPPET)))
 			DevblocksPlatform::dieWithHttpError(null, 403);
 		
-		// Do: Due
-		if(0 != strlen($owner))
+		// Do: Owner (only administrators can bulk update owners)
+		if(0 != strlen($owner) && $active_worker->is_superuser)
 			$do['owner'] = $owner;
 		
 		// Do: Status
