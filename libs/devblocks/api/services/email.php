@@ -672,8 +672,10 @@ class Model_DevblocksOutboundEmail {
 	
 	/**
 	 * Only files that belong to this message may be embedded: its attachments, files the sending
-	 * worker uploaded, or files from signatures and HTML templates. When a worker is sending, they
-	 * must also be able to download the file.
+	 * worker uploaded, or files from signatures and HTML templates. When a worker is sending (or
+	 * started the send, like resending a message), they must also be able to download the file.
+	 * Mail without a worker (automations) can embed the same files, without the worker checks,
+	 * since its content may include text from outside senders.
 	 */
 	private function _getEmbeddableFileIds(array $file_ids) : array {
 		$db = DevblocksPlatform::services()->database();
@@ -681,13 +683,8 @@ class Model_DevblocksOutboundEmail {
 		if(!($file_ids = array_values(array_unique(array_filter(DevblocksPlatform::sanitizeArray($file_ids, 'int'))))))
 			return [];
 		
-		// Automations and transactional mail without a worker are trusted with their own content,
-		// unless a worker started it (e.g. resending a message), in which case they must be able to download them
 		if(!($worker = $this->getWorker())) {
-			if(!($embed_actor_id = intval($this->getProperty('embed_actor_id', 0))))
-				return $file_ids;
-			
-			if(!($worker = DAO_Worker::get($embed_actor_id)))
+			if(($embed_actor_id = intval($this->getProperty('embed_actor_id', 0))) && !($worker = DAO_Worker::get($embed_actor_id)))
 				return [];
 		}
 		
@@ -696,15 +693,16 @@ class Model_DevblocksOutboundEmail {
 			DevblocksPlatform::sanitizeArray($this->getProperty('forward_files', []) ?: [], 'int')
 		);
 		
+		$link_contexts = $db->qstrArray([
+			CerberusContexts::CONTEXT_EMAIL_SIGNATURE,
+			CerberusContexts::CONTEXT_MAIL_HTML_TEMPLATE,
+		]);
+		
 		$linked_rows = $db->GetArrayMaster(sprintf(
-			"SELECT DISTINCT attachment_id FROM attachment_link WHERE attachment_id IN (%s) AND ((context = %s AND context_id = %d) OR context IN (%s))",
+			"SELECT DISTINCT attachment_id FROM attachment_link WHERE attachment_id IN (%s) AND (%s context IN (%s))",
 			implode(',', $file_ids),
-			$db->qstr(CerberusContexts::CONTEXT_WORKER),
-			$worker->id,
-			implode(',', $db->qstrArray([
-				CerberusContexts::CONTEXT_EMAIL_SIGNATURE,
-				CerberusContexts::CONTEXT_MAIL_HTML_TEMPLATE,
-			]))
+			$worker ? sprintf("(context = %s AND context_id = %d) OR", $db->qstr(CerberusContexts::CONTEXT_WORKER), $worker->id) : '',
+			implode(',', $link_contexts)
 		));
 		
 		if(is_array($linked_rows))
@@ -712,6 +710,9 @@ class Model_DevblocksOutboundEmail {
 		
 		if(!($allowed_ids = array_values(array_unique($allowed_ids))))
 			return [];
+		
+		if(!$worker)
+			return $allowed_ids;
 		
 		return Context_Attachment::filterDownloadableByActor($allowed_ids, $worker);
 	}
