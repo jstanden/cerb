@@ -242,7 +242,8 @@ abstract class C4_AbstractView {
 			$total = count($ids);
 		}
 		
-		if(!is_array($ids) || empty($ids))
+		// (Ids can come from callers, e.g. a record list variable's keys)
+		if(!is_array($ids) || !($ids = DevblocksPlatform::sanitizeArray($ids, 'int')))
 			return [];
 
 		$sql = sprintf("id IN (%s)",
