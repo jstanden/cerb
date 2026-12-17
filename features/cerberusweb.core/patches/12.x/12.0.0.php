@@ -4332,6 +4332,19 @@ class CerbPatch_Core_v12_0_0 {
 			DAO_Automation::importFromJson($automation_data);
 	}
 	
+	private function patchUpdateTicketStatusPermissions() : void {
+		// ===========================================================================
+		// Update the built-in ticket status interaction to check the close and delete privileges
+		
+		if($this->_revision >= 1579) // 12.0.9
+			return;
+		
+		$path = realpath(APP_PATH . '/features/cerberusweb.core/assets/automations/') . '/cerb.ticket.status.json';
+		
+		if(file_exists($path) && null !== ($automation_data = json_decode(file_get_contents($path), true)))
+			DAO_Automation::importFromJson($automation_data);
+	}
+	
 	private function patchMailboxSslIgnoreValidation() : void {
 		// ===========================================================================
 		// Add `mailbox.ssl_ignore_validation`. Mailboxes now verify the mail server's TLS certificate by
