@@ -1,6 +1,5 @@
-{$target_timestamp = $widget->params.target_timestamp}
 
-<div id="widget{$widget->id}_countdown" style="font-family:Arial,Helvetica;font-weight:bold;line-height:36px;font-size:32px;color:{$widget->params.color|default:'#57970A'};text-align:center;">
+<div id="widget{$widget->id}_countdown" style="font-family:Arial,Helvetica;font-weight:bold;line-height:36px;font-size:32px;color:{$color};text-align:center;">
 	<span class="counter">{$label}</span>
 </div>
 
