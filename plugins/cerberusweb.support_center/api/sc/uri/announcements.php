@@ -22,7 +22,7 @@ class UmScAnnouncementsController extends Extension_UmScController {
 		foreach($aNewsRss as $title => $url) {
 			$feed = null;
 			try {
-				if(!($feed = DevblocksPlatform::parseRss($url)))
+				if(!($feed = DevblocksPlatform::parseRss($url, public_only: true)))
 					continue;
 				if(!empty($title))
 					$feed['title'] = $title;
