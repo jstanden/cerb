@@ -112,6 +112,10 @@ class PageSection_ProfilesCalendar extends Extension_PageSection {
 					case 'library':
 						$prompts = DevblocksPlatform::importGPC($_POST['prompts'] ?? null, 'array', []);
 						
+						// (ACL) Creating records from the library follows the worker's role privileges
+						if(!$active_worker->hasPriv(sprintf('contexts.%s.create', CerberusContexts::CONTEXT_CALENDAR)))
+							throw new Exception_DevblocksAjaxValidationError(DevblocksPlatform::translate('error.core.no_acl.create'));
+						
 						if(empty($package_uri))
 							throw new Exception_DevblocksAjaxValidationError("You must select a package from the library.");
 						
