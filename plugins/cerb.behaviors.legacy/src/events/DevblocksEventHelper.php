@@ -5305,7 +5305,11 @@ class DevblocksEventHelper {
 					$view->addParamsWithQuickSearch($query);
 		}
 		
-		list($results) = $view->getData();
+		// (ACL) Only search what the bot can read
+		if(!($trigger instanceof Model_TriggerEvent) || !($bot = $trigger->getBot()))
+			return;
+		
+		list($results) = CerberusContexts::runWithGroupAclActor($bot, fn() => $view->getData());
 		
 		if(!isset($dict->$token) || !is_array($dict->$token))
 			$dict->$token = [];
