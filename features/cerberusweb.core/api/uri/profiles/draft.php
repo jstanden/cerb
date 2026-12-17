@@ -298,7 +298,8 @@ class PageSection_ProfilesDraft extends Extension_PageSection {
 		if(
 			$draft_id
 			&& ($draft = DAO_MailQueue::get($draft_id))
-			&& in_array($draft->worker_id, [0, $active_worker->id])
+			// Drafts without a worker can only be continued by admins
+			&& ($draft->worker_id ? $draft->worker_id == $active_worker->id : $active_worker->is_superuser)
 			&& is_array($draft->params['headers'] ?? null)
 		)
 			$params['headers'] = $draft->params['headers'];
@@ -544,14 +545,25 @@ class PageSection_ProfilesDraft extends Extension_PageSection {
 			if(!($draft = DAO_MailQueue::get($draft_id)))
 				return false;
 			
+			// Only continue a reply/forward draft for this same ticket, otherwise save a new one
+			if(
+				!in_array($draft->type, [Model_MailQueue::TYPE_TICKET_REPLY, Model_MailQueue::TYPE_TICKET_FORWARD])
+				|| $draft->ticket_id != $ticket_id
+			) {
+				$draft_id = null;
+				
+			// Drafts without a worker are only editable by admins (otherwise save a new one)
+			} else if(!$draft->worker_id && !$active_worker->is_superuser) {
+				$draft_id = null;
+				
 			// If the draft has no worker, assume it
-			if(!$draft->worker_id) {
+			} else if(!$draft->worker_id) {
 				$fields[DAO_MailQueue::WORKER_ID] = $active_worker->id;
 				$draft->worker_id = $active_worker->id;
 			}
 			
 			// If the draft isn't owned by this worker, save a new one
-			if($draft->worker_id && !in_array($draft->worker_id, $valid_worker_ids))
+			if($draft_id && $draft->worker_id && !in_array($draft->worker_id, $valid_worker_ids))
 				$draft_id = null;
 		}
 		
