@@ -80,6 +80,16 @@ class DAO_ContextBulkUpdate extends Cerb_ORMHelper {
 		return $id;
 	}
 	
+	/**
+	 * Bulk update jobs run on the worklist's record type, so a handler must only accept worklists of its own type
+	 */
+	static function isViewOfContext(C4_AbstractView $view, string $context) : bool {
+		if(!($context_ext = Extension_DevblocksContext::getByViewClass(get_class($view), false)))
+			return false;
+		
+		return $context_ext->id == $context;
+	}
+	
 	static function createFromView(C4_AbstractView $view, array $do, $batch_size=null, $dao_class=null, $search_class=null) {
 		$context = null;
 		

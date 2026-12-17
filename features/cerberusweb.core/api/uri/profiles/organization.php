@@ -379,6 +379,10 @@ class PageSection_ProfilesOrganization extends Extension_PageSection {
 		}
 		
 		// Create batches
+		// (ACL) The worklist must be of this record type, since the job runs on the worklist's type
+		if(!DAO_ContextBulkUpdate::isViewOfContext($view, Context_Org::ID))
+			DevblocksPlatform::dieWithHttpError('The worklist is not of this record type.', 403);
+		
 		$batch_key = DAO_ContextBulkUpdate::createFromView($view, $do);
 		
 		DevblocksPlatform::services()->http()->setHeader('Content-Type', 'application/json; charset=utf-8');
