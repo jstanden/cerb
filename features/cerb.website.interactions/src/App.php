@@ -116,8 +116,16 @@ class Portal_WebsiteInteractions extends Extension_CommunityPortal {
 		$portal_schema = $this->_getPortalSchema();
 		$csp = $portal_schema->getContentSecurityPolicy();
 		
+		// Only well-formed image host URLs, so an entry can't add its own directives
+		$image_hosts = array_filter(
+			is_array($csp['imageHosts'] ?? null) ? $csp['imageHosts'] : [],
+			fn($host) => is_string($host)
+				&& !preg_match('#[;,\s\'"]#', $host)
+				&& DevblocksPlatform::services()->validation()->validators()->url()($host)
+		);
+		
 		$csp_header = sprintf("default-src 'self'; img-src 'self' %s; script-src 'nonce-%s'; object-src 'none';",
-			implode(' ', $csp['imageHosts'] ?? []),
+			implode(' ', $image_hosts),
 			$session->nonce
 		);
 		
@@ -938,12 +946,17 @@ class CerbPortalWebsiteInteractions_Model {
 		
 		if(is_iterable($navbar)) {
 			foreach($navbar as $k => $v) {
-				if(
-					is_array($v)
-					&& array_key_exists('href', $v)
-					&& DevblocksPlatform::strStartsWith($v['href'], '/')
-				) {
-					$navbar[$k]['href'] = $base_url . $v['href'];
+				if(!is_array($v) || !array_key_exists('href', $v))
+					continue;
+				
+				$href = is_string($v['href']) ? trim($v['href']) : '';
+				
+				if(DevblocksPlatform::strStartsWith($href, '/') && !DevblocksPlatform::strStartsWith($href, '//')) {
+					$navbar[$k]['href'] = $base_url . $href;
+					
+				// Only allow web links (e.g. no `javascript:`)
+				} else if(!preg_match('#^https?://#i', $href)) {
+					unset($navbar[$k]);
 				}
 			}
 		}
