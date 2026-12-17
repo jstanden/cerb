@@ -2124,7 +2124,7 @@ class CerberusContexts {
 
 		switch($format) {
 			case 'html':
-				// HTML formatting and incorporating URLs
+				// HTML formatting and incorporating URLs (escaped, since entries can store arbitrary URLs)
 				if(is_array($vars))
 				foreach($vars as $k => $v) {
 					$vars[$k] = DevblocksPlatform::strEscapeHtml($v);
@@ -2135,23 +2135,23 @@ class CerberusContexts {
 					if(DevblocksPlatform::strStartsWith(strtolower($url), ['cerb:','ctx://'])) {
 						$url = self::getUrlFromContextUrl($url);
 						if(array_key_exists($token, $vars)) {
-							$vars[$token] = '<a href="'.$url.'" class="subject">'.$vars[$token].'</a>';
+							$vars[$token] = '<a href="'.DevblocksPlatform::strEscapeHtml($url).'" class="subject">'.$vars[$token].'</a>';
 						}
 					} else if(str_starts_with(strtolower($url), 'http')) {
 						if(array_key_exists($token, $vars)) {
-							$vars[$token] = '<a href="'.$url.'" target="_blank" rel="noopener" class="subject">'.$vars[$token].'</a>';
+							$vars[$token] = '<a href="'.DevblocksPlatform::strEscapeHtml($url).'" target="_blank" rel="noopener" class="subject">'.$vars[$token].'</a>';
 						}
 					} else {
 						$url = $url_writer->writeNoProxy($url, true);
 						if(array_key_exists($token, $vars)) {
-							$vars[$token] = '<a href="'.$url.'" class="subject">'.$vars[$token].'</a>';
+							$vars[$token] = '<a href="'.DevblocksPlatform::strEscapeHtml($url).'" class="subject">'.$vars[$token].'</a>';
 						}
 					}
 				}
 				break;
 
 			case 'html-cards':
-				// HTML formatting and incorporating URLs
+				// HTML formatting and incorporating URLs (escaped, since entries can store arbitrary URLs)
 				if(is_array($vars))
 				foreach($vars as $k => $v) {
 					$vars[$k] = DevblocksPlatform::strEscapeHtml($v);
@@ -2165,17 +2165,17 @@ class CerberusContexts {
 						
 						if(($parts = self::parseContextUrl($url))) {
 							$vars[$token] = sprintf('<a class="cerb-peek-trigger subject" data-context="%s" data-context-id="%d" data-profile-url="%s">%s</a>',
-								$parts['context'],
+								DevblocksPlatform::strEscapeHtml($parts['context']),
 								$parts['id'],
-								$parts['url'],
+								DevblocksPlatform::strEscapeHtml($parts['url']),
 								$vars[$token]
 							);
 						}
 					} elseif(0 == strcasecmp('http',substr($url,0,4))) {
-						$vars[$token] = '<a href="'.$url.'" target="_blank" rel="noopener" class="subject">'.$vars[$token].'</a>';
+						$vars[$token] = '<a href="'.DevblocksPlatform::strEscapeHtml($url).'" target="_blank" rel="noopener" class="subject">'.$vars[$token].'</a>';
 					} else {
 						$url = $url_writer->writeNoProxy($url, true);
-						$vars[$token] = '<a href="'.$url.'" class="subject">'.$vars[$token].'</a>';
+						$vars[$token] = '<a href="'.DevblocksPlatform::strEscapeHtml($url).'" class="subject">'.$vars[$token].'</a>';
 					}
 				}
 				break;
