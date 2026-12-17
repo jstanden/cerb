@@ -268,8 +268,10 @@ class ServiceProvider_Ldap extends Extension_ConnectedServiceProvider {
 				
 				sleep(2);
 				
+				// Start from a clean auth state, so nothing carries over from an earlier login attempt
 				$login_state
 					->setEmail($email)
+					->clearAuthState()
 					;
 				
 				$unauthenticated_worker = null;
