@@ -176,6 +176,18 @@ if($revision < 1495) { // 11.1.21
 }
 
 // ===========================================================================
+// Update the built-in ticket status interaction to check the close and delete privileges
+
+if($revision < 1496) { // 11.1.22
+	$path = realpath(APP_PATH . '/features/cerberusweb.core/assets/automations/') . '/cerb.ticket.status.json';
+	
+	if(file_exists($path) && null !== ($automation_data = json_decode(file_get_contents($path), true)))
+		DAO_Automation::importFromJson($automation_data);
+	
+	unset($automation_data);
+}
+
+// ===========================================================================
 // Finish up
 
 return TRUE;

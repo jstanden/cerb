@@ -1129,6 +1129,23 @@ class DAO_Ticket extends Cerb_ORMHelper {
 		
 		if(!self::_onBeforeUpdateByActorCheckContextPrivs($actor, $context, $id, $error))
 			return false;
+		
+		// Closing or deleting a ticket requires those role privileges (a ticket can stay in its status)
+		if(
+			array_key_exists(self::STATUS_ID, $fields)
+			&& in_array(intval($fields[self::STATUS_ID]), [Model_Ticket::STATUS_CLOSED, Model_Ticket::STATUS_DELETED])
+			&& ($actor_dict = CerberusContexts::polymorphActorToDictionary($actor))
+			&& CerberusContexts::CONTEXT_WORKER == $actor_dict->_context
+			&& ($actor_worker = DAO_Worker::get($actor_dict->id))
+			&& !(($ticket = $id ? DAO_Ticket::get($id) : null) && $ticket->status_id == intval($fields[self::STATUS_ID]))
+		) {
+			$is_delete = Model_Ticket::STATUS_DELETED == intval($fields[self::STATUS_ID]);
+			
+			if(!$actor_worker->hasPriv($is_delete ? sprintf('contexts.%s.delete', $context) : 'core.ticket.actions.close')) {
+				$error = $is_delete ? DevblocksPlatform::translate('error.core.no_acl.delete') : 'You do not have permission to close tickets.';
+				return false;
+			}
+		}
 
 		$group_id = $fields[self::GROUP_ID] ?? null;
 		$bucket_id = $fields[self::BUCKET_ID] ?? null;
