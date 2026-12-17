@@ -209,7 +209,7 @@ abstract class Extension_DevblocksEvent extends DevblocksExtension {
 	 *
 	 * @internal
 	 */
-	protected function _canRunScriptForActiveWorker(Model_TriggerEvent $trigger) : bool {
+	protected static function _canRunScriptForActiveWorker(Model_TriggerEvent $trigger) : bool {
 		if(!($bot = $trigger->getBot()))
 			return false;
 		
@@ -220,6 +220,29 @@ abstract class Extension_DevblocksEvent extends DevblocksExtension {
 			&& ($active_worker = CerberusApplication::getActiveWorker())
 			&& $active_worker->id == $bot->owner_context_id
 			;
+	}
+	
+	/**
+	 * (ACL) Only pass a behavior's scripts on to the caller when its bot may run scripts for the
+	 * current worker, however the behavior set them.
+	 */
+	protected static function _keepCallerScripts($trigger_id, $behavior_actions, &$actions) : void {
+		// The behavior may have replaced the whole value
+		$scripts = is_array($behavior_actions) ? ($behavior_actions['jquery_scripts'] ?? []) : [];
+		
+		if(!is_array($scripts) || !$scripts)
+			return;
+		
+		if(!($behavior = DAO_TriggerEvent::get($trigger_id)) || !self::_canRunScriptForActiveWorker($behavior))
+			return;
+		
+		if(!is_array($actions))
+			$actions = [];
+		
+		foreach($scripts as $script) {
+			if(is_string($script))
+				$actions['jquery_scripts'][] = $script;
+		}
 	}
 	
 	/**
