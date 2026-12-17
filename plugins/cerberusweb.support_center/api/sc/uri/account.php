@@ -472,8 +472,13 @@ class UmScAccountController extends Extension_UmScController {
 				'email' => $add_email,
 			]);
 			
-			if($past_confirmation)
+			if($past_confirmation) {
+				// Don't create (and mail) a new code while one is pending, like registration and recovery
+				if(!$past_confirmation->isExpired())
+					throw new Exception("A confirmation code was already sent to this email address. Please try again later.");
+				
 				DAO_ConfirmationCode::delete($past_confirmation->id);
+			}
 			
 			// If available, send confirmation email w/ link
 			$fields = array(
