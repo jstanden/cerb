@@ -533,11 +533,31 @@ class DevblocksSheetCell implements JsonSerializable {
 }
 
 class _DevblocksSheetServiceTypes {
+	/**
+	 * Whether cell HTML may include any proxied image (otherwise only the image proxy allowlist). Off for sheets whose templates are written by one
+	 * worker and rendered for another (e.g. project board cards), so they can't make requests elsewhere.
+	 */
+	public static bool $allow_images = true;
+	
+	/**
+	 * Run $callback with images left out of cell HTML.
+	 */
+	static function withoutImages(callable $callback) : mixed {
+		$was_allowed = self::$allow_images;
+		self::$allow_images = false;
+		
+		try {
+			return $callback();
+		} finally {
+			self::$allow_images = $was_allowed;
+		}
+	}
+	
 	function card() : callable {
 		return function($column, DevblocksDictionaryDelegate $sheet_dict, array $environment=[]) {
 			$url_writer = DevblocksPlatform::services()->url();
 			$tpl_builder = DevblocksPlatform::services()->templateBuilder()::newInstance('html');
-			$filter = new Cerb_HTMLPurifier_URIFilter_Email(true);
+			$filter = new Cerb_HTMLPurifier_URIFilter_Email(_DevblocksSheetServiceTypes::$allow_images);
 			
 			$column_key = $column['key'] ?? null;
 			$column_params = ($column['params'] ?? null) ?: [];
@@ -647,7 +667,7 @@ class _DevblocksSheetServiceTypes {
 			$filters = [];
 			
 			if($filter_html)
-				$filters[] = new Cerb_HTMLPurifier_URIFilter_Email(true);
+				$filters[] = new Cerb_HTMLPurifier_URIFilter_Email(_DevblocksSheetServiceTypes::$allow_images);
 			
 			$column_params = ($column['params'] ?? null) ?: [];
 			
@@ -690,7 +710,7 @@ class _DevblocksSheetServiceTypes {
 	function code() : callable {
 		return function($column, DevblocksDictionaryDelegate $sheet_dict, array $environment=[]) {
 			$tpl_builder = DevblocksPlatform::services()->templateBuilder()::newInstance('html');
-			$filter = new Cerb_HTMLPurifier_URIFilter_Email(true);
+			$filter = new Cerb_HTMLPurifier_URIFilter_Email(_DevblocksSheetServiceTypes::$allow_images);
 			
 			$column_params = ($column['params'] ?? null) ?: [];
 			$syntax = $column['params']['syntax'] ?? '';
@@ -746,7 +766,7 @@ class _DevblocksSheetServiceTypes {
 	function icon() {
 		return function($column, DevblocksDictionaryDelegate $sheet_dict, array $environment=[]) {
 			$tpl_builder = DevblocksPlatform::services()->templateBuilder()::newInstance('html');
-			$filter = new Cerb_HTMLPurifier_URIFilter_Email(true);
+			$filter = new Cerb_HTMLPurifier_URIFilter_Email(_DevblocksSheetServiceTypes::$allow_images);
 			
 			$value = '';
 			
@@ -876,7 +896,7 @@ class _DevblocksSheetServiceTypes {
 			$filters = [];
 			
 			if($filter_html)
-				$filters[] = new Cerb_HTMLPurifier_URIFilter_Email(true);
+				$filters[] = new Cerb_HTMLPurifier_URIFilter_Email(_DevblocksSheetServiceTypes::$allow_images);
 			
 			@$column_params = $column['params'] ?: [];
 			
@@ -954,7 +974,7 @@ class _DevblocksSheetServiceTypes {
 			$filters = [];
 			
 			if($filter_html)
-				$filters[] = new Cerb_HTMLPurifier_URIFilter_Email(true);
+				$filters[] = new Cerb_HTMLPurifier_URIFilter_Email(_DevblocksSheetServiceTypes::$allow_images);
 			
 			@$column_params = $column['params'] ?: [];
 			
@@ -1048,7 +1068,7 @@ class _DevblocksSheetServiceTypes {
 			$filters = [];
 
 			if($filter_html)
-				$filters[] = new Cerb_HTMLPurifier_URIFilter_Email(true);
+				$filters[] = new Cerb_HTMLPurifier_URIFilter_Email(_DevblocksSheetServiceTypes::$allow_images);
 			
 			$column_params = ($column['params'] ?? null) ?: [];
 			
@@ -1076,7 +1096,7 @@ class _DevblocksSheetServiceTypes {
 	function search() {
 		return function($column, DevblocksDictionaryDelegate $sheet_dict, array $environment=[]) {
 			$tpl_builder = DevblocksPlatform::services()->templateBuilder()::newInstance('html');
-			$filter = new Cerb_HTMLPurifier_URIFilter_Email(true);
+			$filter = new Cerb_HTMLPurifier_URIFilter_Email(_DevblocksSheetServiceTypes::$allow_images);
 			
 			$column_key = $column['key'] ?? null;
 			$column_params = ($column['params'] ?? null) ?: [];
@@ -1168,7 +1188,7 @@ class _DevblocksSheetServiceTypes {
 	function searchButton() {
 		return function($column, DevblocksDictionaryDelegate $sheet_dict, array $environment=[]) {
 			$tpl_builder = DevblocksPlatform::services()->templateBuilder()::newInstance('html');
-			$filter = new Cerb_HTMLPurifier_URIFilter_Email(true);
+			$filter = new Cerb_HTMLPurifier_URIFilter_Email(_DevblocksSheetServiceTypes::$allow_images);
 			
 			@$column_params = $column['params'] ?: [];
 			
@@ -1272,7 +1292,7 @@ class _DevblocksSheetServiceTypes {
 			$filters = [];
 			
 			if($filter_html)
-				$filters[] = new Cerb_HTMLPurifier_URIFilter_Email(true);
+				$filters[] = new Cerb_HTMLPurifier_URIFilter_Email(_DevblocksSheetServiceTypes::$allow_images);
 			
 			$column_params = ($column['params'] ?? null) ?: [];
 			
@@ -1349,7 +1369,7 @@ class _DevblocksSheetServiceTypes {
 			$filters = [];
 			
 			if($filter_html)
-				$filters[] = new Cerb_HTMLPurifier_URIFilter_Email(true);
+				$filters[] = new Cerb_HTMLPurifier_URIFilter_Email(_DevblocksSheetServiceTypes::$allow_images);
 			
 			$column_params = ($column['params'] ?? null) ?: [];
 			$is_escaped = false;
@@ -1398,7 +1418,7 @@ class _DevblocksSheetServiceTypes {
 			$filters = [];
 			
 			if($filter_html)
-				$filters[] = new Cerb_HTMLPurifier_URIFilter_Email(true);
+				$filters[] = new Cerb_HTMLPurifier_URIFilter_Email(_DevblocksSheetServiceTypes::$allow_images);
 			
 			$column_params = ($column['params'] ?? null) ?: [];
 			$precision = ($column_params['precision'] ?? null) ?: 2;

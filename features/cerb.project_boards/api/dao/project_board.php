@@ -537,7 +537,8 @@ class Model_ProjectBoard extends DevblocksRecordModel {
 		$layout = $sheets->getLayout($sheet_schema);
 		$tpl->assign('layout', $layout);
 		
-		$rows = $sheets->getRows($sheet_schema, [$dict]);
+		// (ACL) Any worker can write a column's card template, and it renders for every viewer, so no images
+		$rows = _DevblocksSheetServiceTypes::withoutImages(fn() => $sheets->getRows($sheet_schema, [$dict]));
 		$tpl->assign('rows', $rows);
 		
 		$html = $tpl->fetch('devblocks:cerb.project_boards::boards/board/card_sheet.tpl');
