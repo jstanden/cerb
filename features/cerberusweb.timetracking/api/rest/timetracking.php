@@ -276,6 +276,11 @@ class ChRest_TimeTracking extends Extension_RestController implements IExtension
 			$fields[$field] = $value;
 		}
 		
+		// (ACL) The same checks as the records API
+		$error = null;
+		if(!DAO_TimeTrackingEntry::onBeforeUpdateByActor($worker, $fields, $id, $error))
+			$this->error(self::ERRNO_ACL, $error);
+		
 		// Handle custom fields
 		$customfields = $this->_handleCustomFields($_POST);
 		if(is_array($customfields))
@@ -345,6 +350,11 @@ class ChRest_TimeTracking extends Extension_RestController implements IExtension
 			DAO_TimeTrackingEntry::WORKER_ID,
 		);
 		$this->_handleRequiredFields($reqfields, $fields);
+		
+		// (ACL) The same checks as the records API
+		$error = null;
+		if(!DAO_TimeTrackingEntry::onBeforeUpdateByActor($worker, $fields, null, $error))
+			$this->error(self::ERRNO_ACL, $error);
 		
 		// Create
 		if(false != ($id = DAO_TimeTrackingEntry::create($fields))) {
