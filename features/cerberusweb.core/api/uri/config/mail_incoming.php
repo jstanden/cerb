@@ -949,8 +949,8 @@ class PageSection_SetupMailIncoming extends Extension_PageSection {
 			
 			if(is_object($dict) && !empty($dict->id)) {
 				C4_AbstractView::marqueeAppend($view_id, sprintf('<b>Created:</b> <a href="%s">%s</a>',
-					$dict->url,
-					$dict->_label
+					DevblocksPlatform::strEscapeHtml(strval($dict->url)),
+					DevblocksPlatform::strEscapeHtml(strval($dict->_label))
 				));
 				
 			} elseif(null === $dict) {
@@ -1020,7 +1020,7 @@ class PageSection_SetupMailIncoming extends Extension_PageSection {
 			@unlink($full_path);
 			
 			C4_AbstractView::marqueeAppend($view_id, sprintf('<b>Deleted file:</b> %s',
-				$file
+				DevblocksPlatform::strEscapeHtml(strval($file))
 			));
 			
 			echo json_encode([
