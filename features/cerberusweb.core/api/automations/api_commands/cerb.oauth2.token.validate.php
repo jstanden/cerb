@@ -47,6 +47,12 @@ class ApiCommand_CerbOAuth2TokenValidate extends Extension_AutomationApiCommand 
 		
 		$scopes = $token->claims()->get('scopes') ?? [];
 		
+		// Only scopes the app still defines
+		if(($scope_app = DAO_OAuthApp::get($oauth_token->app_id)))
+			$scopes = array_values(array_intersect(is_array($scopes) ? $scopes : [], array_keys($scope_app->getAvailableScopes() ?: [])));
+		else
+			$scopes = [];
+		
 		$dict = DevblocksDictionaryDelegate::instance([
 			'token_id' => $oauth_token->token,
 			'token_type' => $oauth_token->token_type,
