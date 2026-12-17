@@ -95,11 +95,12 @@ class RecordDeleteAction extends AbstractAction {
 			
 			$record_dicts = DevblocksDictionaryDelegate::getDictionariesFromModels([$model->id => $model], $context_ext->id);
 			
-			$dao_class::delete($record_id);
-			
+			// Log before deleting, so the record can still be described
 			if(false != (@$record_dict = $record_dicts[$record_id])) {
 				CerberusContexts::logActivityRecordDelete($context_ext, $record_id, $record_dict->_label);
 			}
+			
+			$dao_class::delete($record_id);
 			
 			if ($output)
 				$dict->set($output, $record_dict);
