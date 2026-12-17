@@ -203,11 +203,9 @@ class CustomField_Slider extends Extension_CustomField {
 		$value_min = $field->params['value_min'] ?? null;
 		$value_max = $field->params['value_max'] ?? null;
 		
-		if(0 == strlen($value_min))
-			$value_min = 0;
-		
-		if(0 == strlen($value_max))
-			$value_max = 100;
+		// Always numbers (they're printed into a script)
+		$value_min = is_numeric($value_min) ? $value_min + 0 : 0;
+		$value_max = is_numeric($value_max) ? $value_max + 0 : 100;
 		
 		$tpl->assign('value_min', $value_min);
 		$tpl->assign('value_max', $value_max);
