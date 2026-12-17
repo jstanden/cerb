@@ -65,6 +65,9 @@ class ChRest_Snippets extends Extension_RestController implements IExtensionRest
 		if(null == ($snippet = DAO_Snippet::get($id)))
 			$this->error(self::ERRNO_NOT_FOUND, sprintf("Invalid snippet ID %d", $id));
 		
+		if(!$worker->hasPriv(sprintf("contexts.%s.delete", CerberusContexts::CONTEXT_SNIPPET)))
+			$this->error(self::ERRNO_ACL, 'Access denied to delete snippets.');
+		
 		if(!Context_Snippet::isDeletableByActor($snippet, $worker))
 			$this->error(self::ERRNO_ACL);
 		
