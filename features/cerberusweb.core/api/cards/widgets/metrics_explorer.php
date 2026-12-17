@@ -164,7 +164,7 @@ class CardWidget_MetricsExplorer extends Extension_CardWidget {
 
 		// The query we run: posted series are never evaluated as templates (only the record placeholders
 		// are swapped in as plain text)
-		$run_query = $this->_buildTimeseriesKata($this->_substituteRecordPlaceholders($series_specs), $range, $period);
+		$run_query = $this->_buildTimeseriesKata($this->_filterSeriesDimensions($this->_substituteRecordPlaceholders($series_specs)), $range, $period);
 
 		// The Chart KATA pair that drives rendering + the `Copy chart widget` export
 		[$datasets_kata, $chart_kata] = $this->_buildChartKata($series_specs, $range, $period);
@@ -195,6 +195,42 @@ class CardWidget_MetricsExplorer extends Extension_CardWidget {
 		return true;
 	}
 
+	/**
+	 * (ACL) Posted series are untrusted: only filter on the metric's own dimensions, with plain values,
+	 * so a filter can't become a search of its own.
+	 */
+	private function _filterSeriesDimensions(array $series_specs) : array {
+		foreach($series_specs as $k => $spec) {
+			if(!is_array($spec)) {
+				unset($series_specs[$k]);
+				continue;
+			}
+			
+			$filters = is_array($spec['filters'] ?? null) ? $spec['filters'] : [];
+			$metric = DAO_Metric::getByName(trim(strval($spec['metric'] ?? '')));
+			$dimensions = $metric ? $metric->getDimensions() : [];
+			
+			$series_specs[$k]['filters'] = array_values(array_filter(
+				array_map(
+					function($filter) {
+						if(!is_array($filter))
+							return null;
+						
+						$filter['values'] = array_values(array_filter(
+							is_array($filter['values'] ?? null) ? $filter['values'] : [],
+							fn($v) => is_scalar($v)
+						));
+						return $filter;
+					},
+					$filters
+				),
+				fn($filter) => is_array($filter) && array_key_exists(trim(strval($filter['dimension'] ?? '')), $dimensions)
+			));
+		}
+		
+		return $series_specs;
+	}
+	
 	private function _invokeMetricMeta(Model_CardWidget $model) {
 		$http = DevblocksPlatform::services()->http();
 		$http->setHeader('Content-Type', 'application/json; charset=utf-8');
