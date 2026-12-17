@@ -572,6 +572,16 @@ class BulkUpdate {
 	}
 	
 	public static function handleBulkPost(array $do, string $context, ?C4_AbstractView $view, ?Model_Worker $active_worker = null, ?string &$error = null) : array|false {
+		// (ACL) The worklist must be of the handler's record type, since the job runs on the worklist's type
+		if($view) {
+			$view_context_ext = \Extension_DevblocksContext::getByViewClass(get_class($view), false);
+			
+			if(!$view_context_ext || $view_context_ext->id != $context) {
+				$error = 'The worklist is not of this record type.';
+				return false;
+			}
+		}
+		
 		$bulk_automations = self::parseAutomationsFromPost($_POST['automations'] ?? null, $context, $active_worker);
 		
 		if($bulk_automations) {
