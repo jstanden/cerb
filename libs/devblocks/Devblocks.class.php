@@ -2384,6 +2384,9 @@ class DevblocksPlatform extends DevblocksEngine {
 		if(0 == strlen($number))
 			$number = '0';
 		
+		// Field params can hold anything; keep this to a sane number of places
+		$decimal_places = DevblocksPlatform::intClamp(intval(is_numeric($decimal_places) ? $decimal_places : 0), 0, 64);
+		
 		if(!str_contains($decimal_separator, $number))
 			$number .= $decimal_separator . str_repeat('0', $decimal_places);
 		
@@ -2416,6 +2419,9 @@ class DevblocksPlatform extends DevblocksEngine {
 		
 		if(0 == strlen($number))
 			$number = '0';
+		
+		// Field params can hold anything; keep this to a sane number of places
+		$decimal_places = DevblocksPlatform::intClamp(intval(is_numeric($decimal_places) ? $decimal_places : 0), 0, 64);
 		
 		if($decimal_places) {
 			$whole = substr($number, 0, -$decimal_places);
