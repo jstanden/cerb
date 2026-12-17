@@ -18,6 +18,10 @@ class WorkspaceWidget_Countdown extends Extension_WorkspaceWidget implements ICe
 		}
 		
 		$tpl->assign('widget', $widget);
+		// Always a number (imports store params without saveConfig())
+		$tpl->assign('target_timestamp', DevblocksPlatform::importVar($widget->params['target_timestamp'], 'integer', 0));
+		$color = strval($widget->params['color'] ?? '');
+		$tpl->assign('color', preg_match('/^#[0-9a-f]{3,8}$/i', $color) ? $color : '#57970A');
 		
 		$tpl->display('devblocks:cerberusweb.core::internal/workspaces/widgets/countdown/countdown.tpl');
 	}
