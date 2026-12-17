@@ -993,6 +993,8 @@ class PageSection_InternalWorklists extends Extension_PageSection {
 			fclose($fp);
 		}
 		
+		$this->_rememberImportToken($resource_token);
+		
 		echo json_encode([
 			'import_token' => $resource_token,
 			'mime_type' => $mime_type
@@ -1028,7 +1030,7 @@ class PageSection_InternalWorklists extends Extension_PageSection {
 		$tpl->assign('keys', $keys);
 		
 		// Read the first line from the file
-		if(!($automation_resource = DAO_AutomationResource::getByToken($import_token)))
+		if(!$this->_isOwnImportToken($import_token) || !($automation_resource = DAO_AutomationResource::getByToken($import_token)))
 			DevblocksPlatform::dieWithHttpError(null, 500);
 		
 		$fp = DevblocksPlatform::getTempFile();
@@ -1135,7 +1137,7 @@ class PageSection_InternalWorklists extends Extension_PageSection {
 		DevblocksPlatform::services()->http()->setHeader('Content-Type', 'application/json; charset=utf-8');
 		
 		try {
-			if (!($automation_resource = DAO_AutomationResource::getByToken($import_token)))
+			if (!$this->_isOwnImportToken($import_token) || !($automation_resource = DAO_AutomationResource::getByToken($import_token)))
 				throw new Exception_DevblocksValidationError("The import file does not exist.");
 			
 			$importer = new FileImporter($automation_resource, $context);
@@ -1216,7 +1218,7 @@ class PageSection_InternalWorklists extends Extension_PageSection {
 		DevblocksPlatform::services()->http()->setHeader('Content-Type', 'application/json; charset=utf-8');
 		
 		try {
-			if(!($automation_resource = DAO_AutomationResource::getByToken($import_token)))
+			if(!$this->_isOwnImportToken($import_token) || !($automation_resource = DAO_AutomationResource::getByToken($import_token)))
 				throw new Exception_DevblocksValidationError("The import file does not exist.");
 			
 			$importer = new FileImporter($automation_resource, $context);
@@ -1310,5 +1312,24 @@ class PageSection_InternalWorklists extends Extension_PageSection {
 				'error' => 'An unexpected error occurred.',
 			]);
 		}
+	}
+	
+	/**
+	 * (ACL) Import uploads are only usable from the session that uploaded them
+	 */
+	private function _rememberImportToken(string $import_token) : void {
+		if(!($visit = CerberusApplication::getVisit()))
+			return;
+		
+		$tokens = $visit->get('worklist_import_tokens', []);
+		$tokens[] = $import_token;
+		$visit->set('worklist_import_tokens', array_slice($tokens, -25));
+	}
+	
+	private function _isOwnImportToken(string $import_token) : bool {
+		if(!$import_token || !($visit = CerberusApplication::getVisit()))
+			return false;
+		
+		return in_array($import_token, $visit->get('worklist_import_tokens', []), true);
 	}
 }
