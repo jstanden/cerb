@@ -43,7 +43,12 @@ class WorkspaceWidget_RecordFields extends Extension_WorkspaceWidget {
 		
 		$dao_class = $context_ext->getDaoClass();
 		
-		if(!method_exists($dao_class, 'get') || !($record = $dao_class::get($context_id))) {
+		if(
+			!method_exists($dao_class, 'get')
+			|| !($record = $dao_class::get($context_id))
+			// (ACL) Unless an admin authored the widget, the viewer must be able to read the record
+			|| (!$widget->isAuthoredByAdmin() && !CerberusContexts::isReadableByActor($context, $record, $active_worker))
+		) {
 			$tpl->assign('context_ext', $context_ext);
 			$tpl->display('devblocks:cerberusweb.core::internal/workspaces/widgets/record_fields/empty.tpl');
 			return;
