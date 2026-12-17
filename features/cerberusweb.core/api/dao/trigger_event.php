@@ -1082,6 +1082,17 @@ class Model_TriggerEvent extends DevblocksRecordModel {
 		}
 	}
 	
+	// The bots of the behaviors running now, innermost last
+	private static array $_running_bot_ids = [];
+	
+	/**
+	 * Is the innermost running behavior one of this bot's? Widgets, data queries and chat bots run
+	 * behaviors as the current worker, so the current actor alone can't tell.
+	 */
+	public static function isRunningForBot(int $bot_id) : bool {
+		return $bot_id && $bot_id == end(self::$_running_bot_ids);
+	}
+	
 	public function runDecisionTree(DevblocksDictionaryDelegate $dict, $dry_run=false, Extension_DevblocksEvent $event=null) {
 		return $this->_runDecisionTree($dict, $dry_run, $event);
 	}
@@ -1091,6 +1102,16 @@ class Model_TriggerEvent extends DevblocksRecordModel {
 	}
 	
 	private function _runDecisionTree(DevblocksDictionaryDelegate $dict, $dry_run=false, Extension_DevblocksEvent $event=null, array $replay=[]) {
+		self::$_running_bot_ids[] = intval($this->bot_id);
+		
+		try {
+			return $this->_runDecisionTreeAsBot($dict, $dry_run, $event, $replay);
+		} finally {
+			array_pop(self::$_running_bot_ids);
+		}
+	}
+	
+	private function _runDecisionTreeAsBot(DevblocksDictionaryDelegate $dict, $dry_run=false, Extension_DevblocksEvent $event=null, array $replay=[]) {
 		$metrics = DevblocksPlatform::services()->metrics();
 		
 		$start_runtime = intval(microtime(true));
