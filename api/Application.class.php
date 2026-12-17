@@ -3841,6 +3841,11 @@ class CerbLoginWorkerAuthState {
 	}
 	
 	function clearAuthState() {
+		// Every login runs the login automations (and any MOTD) for the worker signing in
+		$this->motd = [];
+		$this->is_automations_triggered = false;
+		$this->is_motd_confirmed = false;
+		
 		return $this
 			->setWorker(null)
 			->setParams([])
