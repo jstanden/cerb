@@ -201,6 +201,10 @@ class CerbMailTransport_Smtp extends Extension_MailTransport {
 			
 			$smtp->setLocalDomain(DevblocksPlatform::getHostname());
 			
+			// With TLS selected, never continue without STARTTLS
+			if($smtp_enc == 'TLS')
+				$smtp->setRequireTls(true);
+			
 			// Optionally disable SSL validation
 			if($ssl_disable_validation) {
 				if(($stream = $smtp->getStream())) { /* @var $stream SocketStream */
