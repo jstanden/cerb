@@ -873,6 +873,22 @@ class View_Notification extends C4_AbstractView implements IAbstractView_Subtota
 		$this->doResetCriteria();
 	}
 	
+	function getParams($parse_placeholders=true) {
+		$params = parent::getParams($parse_placeholders);
+		
+		// (ACL) Notifications are only readable by their owner and admins. This is applied at query time
+		// (not stored), so a worker's own filters or search query can't override it.
+		if(CerberusContexts::getAdminAclParam()) {
+			$params['req_owner_acl'] = new DevblocksSearchCriteria(
+				SearchFields_Notification::WORKER_ID,
+				DevblocksSearchCriteria::OPER_EQ,
+				intval(CerberusApplication::getActiveWorker()?->id)
+			);
+		}
+		
+		return $params;
+	}
+	
 	/**
 	 * @return array
 	 * @throws Exception_DevblocksDatabaseQueryTimeout
