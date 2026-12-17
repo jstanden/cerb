@@ -3941,6 +3941,10 @@ class CerbLoginWorkerAuthState {
 	public static function isSafeRedirectUri(?string $uri): bool {
 		if(!$uri)
 			return false;
+		
+		// Browsers treat backslashes as slashes, and ignore leading spaces and some control characters
+		if(preg_match('#^\s|[\\\\\x00-\x1f\x7f]#', $uri))
+			return false;
 
 		if(!is_array($url_parts = parse_url($uri)))
 			return false;
@@ -3950,8 +3954,13 @@ class CerbLoginWorkerAuthState {
 			array_key_exists('path', $url_parts)
 			&& !array_diff(array_keys($url_parts), ['path','query'])
 		) {
-			return true;
+			// Not protocol-relative. Our own paths have no leading slash (e.g. `profiles/ticket/123`)
+			return !DevblocksPlatform::strStartsWith($uri, '//');
 		}
+		
+		// No credentials in the authority
+		if(array_key_exists('user', $url_parts) || array_key_exists('pass', $url_parts))
+			return false;
 
 		// Form 2: absolute URL whose origin matches our own base URL
 		if(!is_array($base_parts = parse_url(DevblocksPlatform::services()->url()->write('', true))))
