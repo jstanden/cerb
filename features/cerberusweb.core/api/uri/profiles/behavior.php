@@ -382,6 +382,10 @@ class PageSection_ProfilesBehavior extends Extension_PageSection {
 							$var_name = 'var_' . DevblocksPlatform::strAlphaNum(DevblocksPlatform::strToPermalink($v,'_'),'_');
 							$key = DevblocksPlatform::strLower(!empty($var_keys[$idx]) ? $var_keys[$idx] : $var_name);
 							
+							// Variable keys are identifiers
+							if(!preg_match('#^[a-z0-9_]+$#', $key))
+								throw new Exception_DevblocksAjaxValidationError("Variable keys may only contain letters, numbers, and underscores.");
+							
 							// Variable params
 							@$var_idx = $var_idxs[$idx];
 							$var_params = isset($_POST['var_params'.$var_idx]) ? DevblocksPlatform::importGPC($_POST['var_params'.$var_idx],'array',array()) : array();

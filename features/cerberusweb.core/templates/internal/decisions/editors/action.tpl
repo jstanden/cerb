@@ -494,7 +494,7 @@ $(function() {
 					$ul.append($container);
 					
 					var $html = $div.html(html);
-					$div.prepend('<input type="hidden" name="action'+seq+'[action]" value="' + token + '">');
+					$div.prepend($('<input type="hidden">').attr('name', 'action'+seq+'[action]').val(token));
 					$div.prepend('<input type="hidden" name="actions[]" value="' + seq + '">');
 
 					$container.append($html);
