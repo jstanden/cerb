@@ -833,6 +833,7 @@ class _DevblocksDataProviderMetricsTimeseries extends _DevblocksDataProvider {
 					$record_ids = array_unique(array_column($rows, $dim_key));
 					
 					$models = CerberusContexts::getModels($record_type, $record_ids);
+					$models = $this->_filterRecordModelsForLabel($record_type, $models, $record_label);
 					$dicts = DevblocksDictionaryDelegate::getDictionariesFromModels($models, $record_type, [$record_label]);
 					
 					// Replace the underlying row data

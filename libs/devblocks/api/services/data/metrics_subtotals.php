@@ -564,6 +564,7 @@ class _DevblocksDataProviderMetricsSubtotals extends _DevblocksDataProvider {
 
 				$record_ids = array_unique(array_filter(array_map('intval', array_column($rows, $alias))));
 				$models = $record_type ? CerberusContexts::getModels($record_type, $record_ids) : [];
+				$models = $this->_filterRecordModelsForLabel($record_type, $models, $record_label);
 				$dicts = $models ? DevblocksDictionaryDelegate::getDictionariesFromModels($models, $record_type, [$record_label]) : [];
 
 				foreach($rows as $i => $row) {
