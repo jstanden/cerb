@@ -3044,8 +3044,21 @@ class CerberusContexts {
 			$record_labels = [$record_labels];
 		}
 		
+		// Comment labels are their content, which shouldn't outlive the comment in the shared log.
+		// This replaces any label given by the caller.
+		if($record_ids && CerberusContexts::CONTEXT_COMMENT == $context_mft->id) {
+			$models = DAO_Comment::getIds($record_ids);
+			$record_labels = [];
+			
+			foreach($record_ids as $record_id) {
+				$record_labels[] = ($model = $models[$record_id] ?? null)
+					? sprintf('on %s #%d', DevblocksPlatform::strLower(Extension_DevblocksContext::get($model->context, false)->name ?? $model->context), $model->context_id)
+					: ''
+					;
+			}
+			
 		// Lazy load the record labels, if needed
-		if($record_ids && !$record_labels) {
+		} else if($record_ids && !$record_labels) {
 			$models = CerberusContexts::getModels($context_mft->id, $record_ids);
 			$dicts = DevblocksDictionaryDelegate::getDictionariesFromModels($models, $context_mft->id);
 			$record_labels = array_column($dicts, '_label', 'id');
