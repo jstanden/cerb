@@ -191,6 +191,26 @@ class DAO_TriggerEvent extends Cerb_ORMHelper {
 			}
 		}
 		
+		// (ACL) A worker can only use events that are available to the bot's owner
+		if(
+			(isset($fields[self::BOT_ID]) || isset($fields[self::EVENT_POINT]))
+			&& ($actor_dict = CerberusContexts::polymorphActorToDictionary($actor, false))
+			&& CerberusContexts::CONTEXT_WORKER == $actor_dict->_context
+		) {
+			$behavior = $id ? DAO_TriggerEvent::get($id) : null;
+			$bot = DAO_Bot::get($fields[self::BOT_ID] ?? $behavior?->bot_id ?? 0);
+			$event_point = $fields[self::EVENT_POINT] ?? $behavior?->event_point ?? null;
+			$event_ext = $event_point ? Extension_DevblocksEvent::get($event_point, false) : null;
+			
+			// Events that don't declare owners are available to all of them, like Extension_DevblocksEvent::getByContext()
+			$event_contexts = $event_ext->params['contexts'][0] ?? null;
+			
+			if(!$bot || !$event_ext || (is_array($event_contexts) && !array_key_exists($bot->owner_context, $event_contexts))) {
+				$error = "Unable to assign event to this owner.";
+				return false;
+			}
+		}
+		
 		return true;
 	}
 	
