@@ -1017,10 +1017,11 @@ class CerberusApplication extends DevblocksApplication {
 
 			// Only honor the session cookie when the request was started from Cerb itself or directly
 			// by the user (e.g. a typed URL or bookmark). Browsers attach the Lax session cookie to
-			// navigations started by other sites, and those can't be trusted as admin intent.
+			// navigations started by other sites, and those can't be trusted as admin intent. Browsers
+			// only send Fetch Metadata to trustworthy origins (https), so without it the cookie isn't used.
 			$fetch_site = DevblocksPlatform::strLower($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '');
 
-			if($fetch_site && !in_array($fetch_site, ['none', 'same-origin']))
+			if(!in_array($fetch_site, ['none', 'same-origin']))
 				$session_token = '';
 
 			if($session_token &&($session = DAO_DevblocksSession::getByToken($session_token))) {
