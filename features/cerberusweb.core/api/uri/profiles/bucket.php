@@ -69,6 +69,10 @@ class PageSection_ProfilesBucket extends Extension_PageSection {
 				if(empty($delete_moveto) || false == ($bucket_moveto = DAO_Bucket::get($delete_moveto)))
 					throw new Exception_DevblocksAjaxValidationError("The destination bucket doesn't exist.");
 				
+				// Destination must be another bucket in the same group
+				if($bucket_moveto->id == $model->id || $bucket_moveto->group_id != $model->group_id)
+					throw new Exception_DevblocksAjaxValidationError("The destination must be another bucket in the same group.");
+				
 				$where = sprintf("%s = %d", DAO_Ticket::BUCKET_ID, $id);
 				
 				DAO_Ticket::updateWhere(array(DAO_Ticket::BUCKET_ID => $bucket_moveto->id), $where);
