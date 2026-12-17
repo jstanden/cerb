@@ -832,7 +832,11 @@ class CerberusParser {
 		return self::_parseMime($mm);
 	}
 	
-	static private function _recurseMimeParts($part, &$results, &$mime_meta=[]) {
+	/**
+	 * A verified signature only marks the message as signed when the signed part is the whole
+	 * message ($is_root), so it can't vouch for other parts the signer never signed.
+	 */
+	static private function _recurseMimeParts($part, &$results, &$mime_meta=[], bool $is_root=true) {
 		if(!($part instanceof MimeMessage))
 			return false;
 		
@@ -877,7 +881,7 @@ class CerberusParser {
 				$signature = $part_signature->extract_body(MAILPARSE_EXTRACT_RETURN);
 				
 				// Denote valid signature on saved message
-				if(($info = $gpg->verify($signed_content, $signature))) {
+				if($is_root && ($info = $gpg->verify($signed_content, $signature))) {
 					$mime_meta['gpg_verified_signatures'] = $info;
 				}
 				break;
@@ -911,13 +915,13 @@ class CerberusParser {
 						$mime_meta['gpg_encrypted'] = true;
 						
 						// Signed?
-						if (array_key_exists('verified_signatures', $decrypt_results))
+						if ($is_root && array_key_exists('verified_signatures', $decrypt_results))
 							$mime_meta['gpg_verified_signatures'] = $decrypt_results['verified_signatures'];
 						
 						// Add to the mime tree
 						$new_mime_parts = [];
 						
-						self::_recurseMimeParts($decrypted_mime, $new_mime_parts, $mime_meta);
+						self::_recurseMimeParts($decrypted_mime, $new_mime_parts, $mime_meta, $is_root);
 						
 						$mime_meta['references'][] = $decrypted_mime;
 						
@@ -951,7 +955,7 @@ class CerberusParser {
 		
 		if($do_recurse)
 		for($n = 1; $n < $part->get_child_count(); $n++) {
-			self::_recurseMimeParts($part->get_child($n), $results, $mime_meta);
+			self::_recurseMimeParts($part->get_child($n), $results, $mime_meta, false);
 		}
 	}
 	
