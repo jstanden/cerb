@@ -4011,6 +4011,19 @@ class CerbLoginWorkerAuthState {
 	
 	function setIsPasswordAuthenticated($bool) {
 		$this->is_password_authenticated = boolval($bool);
+
+		// Require MFA as soon as a password is accepted, rather than relying on a later step in the login flow
+		if(
+			$this->is_password_authenticated
+			&& ($worker = $this->getWorker())
+			&& (
+				$worker->is_mfa_required
+				|| null !== DAO_WorkerPref::get($worker->id, 'mfa.totp.seed', null)
+			)
+		) {
+			$this->setIsMfaRequired(true);
+		}
+
 		return $this;
 	}
 	
