@@ -275,9 +275,70 @@ class DAO_MailQueue extends Cerb_ORMHelper {
 					return false;
 				}
 			}
+			
+			// File custom fields set on send must also be downloadable by the actor
+			if(is_array($params) && $params !== self::filterCustomFieldFilesByActor($params, $actor)) {
+				$error = "You do not have permission to attach one or more of these files.";
+				return false;
+			}
 		}
 
 		return true;
+	}
+	
+	/**
+	 * Only keep files in File/Files custom field values (`custom_fields`, `message_custom_fields`)
+	 * that the actor can already download, since the record they're set on grants access to them.
+	 */
+	static function filterCustomFieldFilesByActor(array $params, $actor) : array {
+		$custom_fields = DAO_CustomField::getAll();
+		
+		foreach(['custom_fields', 'message_custom_fields'] as $params_key) {
+			if(!is_array($params[$params_key] ?? null))
+				continue;
+			
+			foreach($params[$params_key] as $field_id => $value) {
+				if(!($custom_field = $custom_fields[$field_id] ?? null))
+					continue;
+				
+				if(!in_array($custom_field->type, [Model_CustomField::TYPE_FILE, Model_CustomField::TYPE_FILES]))
+					continue;
+				
+				$is_multiple = Model_CustomField::TYPE_FILES == $custom_field->type;
+				$values = is_array($value) ? $value : [$value];
+				$file_ids = [];
+				
+				// Parse IDs the same way as DAO_CustomFieldValue::formatAndSetFieldValues()
+				foreach($values as $k => $v) {
+					if(is_null($v)) {
+						$file_ids[$k] = 0;
+					} else if(!is_scalar($v)) {
+						$file_ids[$k] = -1;
+					// Removing a file doesn't grant access to it
+					} else if($is_multiple && '-' == substr($v, 0, 1)) {
+						$file_ids[$k] = 0;
+					} else {
+						$file_ids[$k] = intval($is_multiple ? ltrim($v, '+-') : $v);
+					}
+				}
+				
+				$allowed_ids = array_filter($file_ids) ? Context_Attachment::filterDownloadableByActor($file_ids, $actor) : [];
+				
+				// Keep blanks, removals, and downloadable files
+				$allowed_values = array_filter($values, fn($k) => !$file_ids[$k] || in_array($file_ids[$k], $allowed_ids), ARRAY_FILTER_USE_KEY);
+				
+				if($is_multiple) {
+					if(count($allowed_values) != count($values))
+						$params[$params_key][$field_id] = array_values($allowed_values);
+					
+				// A single file can't be an array
+				} else if($values && (is_array($value) || !$allowed_values)) {
+					$params[$params_key][$field_id] = current($allowed_values) ?: '';
+				}
+			}
+		}
+		
+		return $params;
 	}
 
 	/**

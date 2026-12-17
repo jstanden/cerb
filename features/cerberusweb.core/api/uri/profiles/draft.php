@@ -366,6 +366,9 @@ class PageSection_ProfilesDraft extends Extension_PageSection {
 			}
 		}
 		
+		// Only keep files in File custom fields the worker can already download
+		$params = DAO_MailQueue::filterCustomFieldFilesByActor($params, $active_worker);
+		
 		$type = 'mail.compose';
 		$hint_to = $to;
 		
@@ -491,6 +494,9 @@ class PageSection_ProfilesDraft extends Extension_PageSection {
 				$params['custom_fields'] = DAO_CustomFieldValue::formatFieldValues($field_values);
 			}
 		}
+		
+		// Only keep files in File custom fields the worker can already download
+		$params = DAO_MailQueue::filterCustomFieldFilesByActor($params, $active_worker);
 		
 		if(!empty($msg_id))
 			$params['in_reply_message_id'] = $msg_id;
