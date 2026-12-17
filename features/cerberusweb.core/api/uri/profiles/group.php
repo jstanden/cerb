@@ -81,7 +81,11 @@ class PageSection_ProfilesGroup extends Extension_PageSection {
 				foreach($move_deleted_buckets as $from_bucket_id => $to_bucket_id) {
 					if(!isset($buckets[$from_bucket_id]) || !isset($buckets[$to_bucket_id]))
 						continue;
-					
+
+					// Only move tickets out of the buckets of the group being deleted
+					if($buckets[$from_bucket_id]->group_id != $model->id || $buckets[$to_bucket_id]->group_id == $model->id)
+						continue;
+
 					DAO_Ticket::updateWhere(array(DAO_Ticket::GROUP_ID => $buckets[$to_bucket_id]->group_id, DAO_Ticket::BUCKET_ID => $to_bucket_id), sprintf("%s = %d", DAO_Ticket::BUCKET_ID, $from_bucket_id));
 				}
 				
