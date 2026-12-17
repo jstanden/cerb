@@ -18,7 +18,7 @@ $(function() {
 		});
 
 		new CerbUI.PieChart($widget[0], {
-			type: '{$chart_as}',
+			type: '{$chart_as|escape:'javascript'}',
 			slices: slices,
 			legend: {if $show_legend}true{else}false{/if},
 			tooltip: { ratios: true },

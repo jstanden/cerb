@@ -8,7 +8,7 @@ $(function() {
 		const series = {$series nofilter};
 		const groups = {if $groups}{$groups nofilter}{else}null{/if};
 		const chart_meta = {if $chart_meta_json}{$chart_meta_json nofilter}{else}null{/if};
-		const chart_as = '{$chart_as}';
+		const chart_as = '{$chart_as|escape:'javascript'}';
 		const xLabel = '{$xaxis_label|escape:'javascript'}';
 		const yLabel = '{$yaxis_label|escape:'javascript'}';
 
@@ -17,7 +17,7 @@ $(function() {
 			if(fmt === 'number.minutes') return function(v) { return CerbUI.num.duration(v, 'minutes'); };
 			return CerbUI.num.grouped;
 		};
-		const yFmt = fmtFor('{$yaxis_format}');
+		const yFmt = fmtFor('{$yaxis_format|escape:'javascript'}');
 
 		// Parse the ts strings to ms for a continuous time axis.
 		const timestamps = ts.map(function(s) { return Date.parse(String(s).replace(' ', 'T')); });
@@ -50,7 +50,7 @@ $(function() {
 
 		new CerbUI.CartesianChart($widget[0], {
 			orientation: 'vertical',
-			x: { scale: 'time', timestamps: timestamps, tickFormat: CerbUI.date.strftime('{$xaxis_format}'), rotate: -90, label: xLabel || undefined },
+			x: { scale: 'time', timestamps: timestamps, tickFormat: CerbUI.date.strftime('{$xaxis_format|escape:'javascript'}'), rotate: -90, label: xLabel || undefined },
 			y: { tickFormat: yFmt, grid: true, label: yLabel || undefined },
 			series: series,
 			legend: {if $show_legend}true{else}false{/if},

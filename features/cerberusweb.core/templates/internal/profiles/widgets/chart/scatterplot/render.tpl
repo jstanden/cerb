@@ -13,8 +13,8 @@ $(function() {
 		};
 
 		new CerbUI.ScatterChart($widget[0], {
-			x: { tickFormat: fmtFor('{$xaxis_format}'), rotate: -90, label: '{$xaxis_label|escape:'javascript'}' || undefined },
-			y: { tickFormat: fmtFor('{$yaxis_format}'), grid: true, label: '{$yaxis_label|escape:'javascript'}' || undefined },
+			x: { tickFormat: fmtFor('{$xaxis_format|escape:'javascript'}'), rotate: -90, label: '{$xaxis_label|escape:'javascript'}' || undefined },
+			y: { tickFormat: fmtFor('{$yaxis_format|escape:'javascript'}'), grid: true, label: '{$yaxis_label|escape:'javascript'}' || undefined },
 			series: series,
 			legend: series.length > 1,
 			height: {$height|intval}

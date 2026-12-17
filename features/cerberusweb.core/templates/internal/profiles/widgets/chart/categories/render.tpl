@@ -16,8 +16,8 @@ $(function() {
 			return null;
 		};
 
-		const yFmt = fmtFor('{$yaxis_format}') || CerbUI.num.format(',');
-		const xFmt = fmtFor('{$xaxis_format}');
+		const yFmt = fmtFor('{$yaxis_format|escape:'javascript'}') || CerbUI.num.format(',');
+		const xFmt = fmtFor('{$xaxis_format|escape:'javascript'}');
 
 		series.forEach(function(s) {
 			s.type = 'bar';
