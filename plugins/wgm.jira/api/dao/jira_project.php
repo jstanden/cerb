@@ -142,6 +142,21 @@ class DAO_JiraProject extends Cerb_ORMHelper {
 		if(!self::_onBeforeUpdateByActorCheckContextPrivs($actor, $context, $id, $error))
 			return false;
 		
+		// (ACL) Setting or changing the connected account requires being able to use it
+		if(array_key_exists(self::CONNECTED_ACCOUNT_ID, $fields) && ($account_id = intval($fields[self::CONNECTED_ACCOUNT_ID]))) {
+			$project = $id ? DAO_JiraProject::get($id) : null;
+			
+			if(!$project || $project->connected_account_id != $account_id) {
+				if(
+					!($connected_account = DAO_ConnectedAccount::get($account_id))
+					|| !Context_ConnectedAccount::isUsableByActor($connected_account, $actor)
+				) {
+					$error = "You do not have permission to use this connected account.";
+					return false;
+				}
+			}
+		}
+		
 		return true;
 	}
 	
