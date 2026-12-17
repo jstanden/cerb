@@ -180,7 +180,6 @@ class SheetAwait extends AbstractAwait {
 		$tpl = DevblocksPlatform::services()->template();
 		
 		$page = DevblocksPlatform::importGPC($_POST['page'] ?? null);
-		$filter = DevblocksPlatform::importGPC($_POST['filter'] ?? null);
 		
 		$is_dirty = false;
 		
@@ -196,10 +195,7 @@ class SheetAwait extends AbstractAwait {
 			$is_dirty = true;
 		}
 		
-		if(!is_null($filter) && is_string($filter)) {
-			$prompt['filter'] = $filter;
-			$is_dirty = true;
-		}
+		// Website sheets don't offer filtering, so a visitor can't provide a filter (it's passed to data automations)
 		
 		$this->_render($prompt_key, $continuation);
 		
