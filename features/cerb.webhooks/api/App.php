@@ -33,7 +33,11 @@ class Controller_Webhooks implements DevblocksHttpRequestHandler {
 		$this->respond($webhook->automations_kata, $dict, $error);
 	}
 	
-	public function respond(string $automations_kata, DevblocksDictionaryDelegate $dict, &$error=null) {
+	/**
+	 * @param bool $admin_bots_only Only run legacy behaviors of bots with administrator authority (e.g. on
+	 * the Cerb origin without a content security policy)
+	 */
+	public function respond(string $automations_kata, DevblocksDictionaryDelegate $dict, &$error=null, bool $admin_bots_only=false) {
 		$event_handler = DevblocksPlatform::services()->ui()->eventHandler();
 		
 		$handlers = $event_handler->parse($automations_kata, $dict, $error);
@@ -43,11 +47,14 @@ class Controller_Webhooks implements DevblocksHttpRequestHandler {
 			$handlers,
 			$dict->getDictionary(),
 			$error,
-			function(Model_TriggerEvent $behavior, array $handler) use ($dict) {
+			function(Model_TriggerEvent $behavior, array $handler) use ($dict, $admin_bots_only) {
 				if($behavior->event_point != Event_WebhookReceived::ID)
 					return false;
 				
 				if(!($bot = $behavior->getBot()))
+					return false;
+				
+				if($admin_bots_only && !CerberusContexts::isActorAnAdmin($bot))
 					return false;
 				
 				if($behavior->is_disabled || $bot->is_disabled) {
@@ -218,7 +225,7 @@ class Portal_Webhook extends Extension_CommunityPortal {
 		]);
 		$dict->mergeKeys('portal_', DevblocksDictionaryDelegate::getDictionaryFromModel($portal, CerberusContexts::CONTEXT_PORTAL));	
 		
-		$controller->respond($automations_kata, $dict, $error);
+		$controller->respond($automations_kata, $dict, $error, true); // (ACL) No CSP here on the Cerb origin
 	}
 	
 	/**
