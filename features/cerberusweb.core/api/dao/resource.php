@@ -283,7 +283,7 @@ class DAO_Resource extends Cerb_ORMHelper {
 	 * @return Model_Resource|null
 	 */
 	public static function getByNameAndType(string $resource_key, string $extension_id) {
-		$objects = self::getWhere(sprintf("%s = %s AND %s = %d",
+		$objects = self::getWhere(sprintf("%s = %s AND %s = %s",
 			self::NAME,
 			self::qstr($resource_key),
 			self::EXTENSION_ID,
