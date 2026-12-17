@@ -324,16 +324,14 @@ class DAO_Workflow extends Cerb_ORMHelper {
 			"workflow.created_at as %s, ".
 			"workflow.updated_at as %s, ".
 			"workflow.version as %s, ".
-			"workflow.workflow_kata as %s, ".
-			"workflow.config_kata as %s ",
+			"workflow.workflow_kata as %s ",
 			SearchFields_Workflow::ID,
 			SearchFields_Workflow::NAME,
 			SearchFields_Workflow::DESCRIPTION,
 			SearchFields_Workflow::CREATED_AT,
 			SearchFields_Workflow::UPDATED_AT,
 			SearchFields_Workflow::VERSION,
-			SearchFields_Workflow::WORKFLOW_KATA,
-			SearchFields_Workflow::CONFIG_KATA
+			SearchFields_Workflow::WORKFLOW_KATA
 		);
 		
 		$join_sql = "FROM workflow ";
@@ -396,7 +394,6 @@ class DAO_Workflow extends Cerb_ORMHelper {
 };
 
 class SearchFields_Workflow extends DevblocksSearchFields {
-	const CONFIG_KATA = 'a_config_kata';
 	const CREATED_AT = 'a_created_at';
 	const DESCRIPTION = 'a_description';
 	const ID = 'a_id';
@@ -477,7 +474,6 @@ class SearchFields_Workflow extends DevblocksSearchFields {
 		$translate = DevblocksPlatform::getTranslationService();
 		
 		$columns = [
-			self::CONFIG_KATA => new DevblocksSearchField(self::CONFIG_KATA, 'workflow', 'config_kata', $translate->_('common.configuration'), Model_CustomField::TYPE_MULTI_LINE, true),
 			self::CREATED_AT => new DevblocksSearchField(self::CREATED_AT, 'workflow', 'created_at', $translate->_('common.created'), Model_CustomField::TYPE_DATE, true),
 			self::DESCRIPTION => new DevblocksSearchField(self::DESCRIPTION, 'workflow', 'description', $translate->_('common.description'), Model_CustomField::TYPE_SINGLE_LINE, true),
 			self::ID => new DevblocksSearchField(self::ID, 'workflow', 'id', $translate->_('common.id'), Model_CustomField::TYPE_NUMBER, true),
@@ -1332,7 +1328,6 @@ class View_Workflow extends C4_AbstractView implements IAbstractView_Subtotals, 
 		
 		$this->addColumnsHidden([
 			SearchFields_Workflow::WORKFLOW_KATA,
-			SearchFields_Workflow::CONFIG_KATA,
 			SearchFields_Workflow::VIRTUAL_ATTACHMENTS_SEARCH,
 		]);
 		
@@ -1575,7 +1570,6 @@ class View_Workflow extends C4_AbstractView implements IAbstractView_Subtotals, 
 		$criteria = null;
 		
 		switch($field) {
-			case SearchFields_Workflow::CONFIG_KATA:
 			case SearchFields_Workflow::DESCRIPTION:
 			case SearchFields_Workflow::NAME:
 			case SearchFields_Workflow::WORKFLOW_KATA:
