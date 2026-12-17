@@ -40,6 +40,27 @@ class LlmTranscriptAwait extends AbstractAwait {
 		$messages = array_map(fn($message) => $llm_provider->convertToGenericMessage($message->data, $message->uuid), $messages);
 		$tpl->assign('transcript_messages', $messages);
 		
+		// Model and visitor text is sanitized, without outside images (they'd load in the visitor's browser).
+		// This is done here because the sandboxed template can't call DevblocksPlatform.
+		$filter_embeds = new \Cerb_HTMLPurifier_URIFilter_NoExternalEmbeds();
+		$messages_html = [];
+		
+		foreach($messages as $message_key => $message) {
+			$message_text = implode('', array_map(
+				fn($content) => 'text' == ($content['type'] ?? null) ? strval($content['content'] ?? '') : '',
+				$message->getMessages()
+			));
+			
+			$messages_html[$message_key] = DevblocksPlatform::purifyHTML(
+				DevblocksPlatform::parseMarkdown($message_text, true),
+				false,
+				true,
+				[$filter_embeds]
+			);
+		}
+		
+		$tpl->assign('transcript_messages_html', $messages_html);
+		
 		$tpl->assign('tool_labels', $tool_labels);
 		
 		$tpl->assign('continuation_token', $continuation->token);

@@ -2,7 +2,7 @@
 <div id="{$element_id}" class="cerb-interaction-popup--form-elements-llm-transcript">
 	<h6>{$label}</h6>
 
-	{foreach from=$transcript_messages item=message}
+	{foreach from=$transcript_messages item=message key=message_key}
 		{strip}
 		{capture name=message_content}
 			{foreach from=$message->getMessages() item=content}
@@ -17,7 +17,7 @@
 			<div data-cerb-dom="transcript-message" data-cerb-transcript-role="{$message->getRole()}" data-cerb-message-uuid="{$message->getUuid()}">
 				<pre data-cerb-dom="transcript-message-markdown" class="cerb-interaction--hidden">{$smarty.capture.message_content}</pre>
 				<div class="emailBodyHtml">
-				{$smarty.capture.message_content|devblocks_markdown_to_html nofilter}
+				{$transcript_messages_html[$message_key] nofilter}
 				</div>
 
 				{$tools = $message->getToolCalls()}
