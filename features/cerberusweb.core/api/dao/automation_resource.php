@@ -552,6 +552,17 @@ class View_AutomationResource extends C4_AbstractView implements IAbstractView_S
 		$this->doResetCriteria();
 	}
 	
+	function getParams($parse_placeholders=true) {
+		$params = parent::getParams($parse_placeholders);
+		
+		// (ACL) Only admins can read these records (their tokens grant access to the files). This is applied
+		// at query time (not stored), so a worker's own filters or search query can't override it.
+		if(($acl_param = CerberusContexts::getAdminAclParam()))
+			$params['req_owner_acl'] = $acl_param;
+		
+		return $params;
+	}
+	
 	/**
 	 * @return array|false
 	 * @throws Exception_DevblocksDatabaseQueryTimeout
