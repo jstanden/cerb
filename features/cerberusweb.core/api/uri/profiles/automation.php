@@ -1273,8 +1273,9 @@ class PageSection_ProfilesAutomation extends Extension_PageSection {
 		$params = $caller['params'] ?? [];
 		$component = is_array($params) ? trim(strval($params['component'] ?? '')) : '';
 		
+		// The surface checked must be the surface that runs, so a launch must name its component
 		if(Toolbar_GlobalMenu::ID === $name)
-			return $component ?: \Cerb\Agent\Pane\Launchers::SURFACE_COMMANDBAR;
+			return $component;
 		
 		if(\Cerb\Agent\Pane\Launchers::CALLER_NAME === $name)
 			return $component;
