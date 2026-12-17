@@ -363,12 +363,25 @@ class LlmAgentNode extends AbstractNode {
 		
 		// LLM
 		
-		$llm_response = $llm_provider->chatCompletion(
-			$memory_messages,
-			$this->_inputs['system_prompt'] ?? '',
-			array_values($this->_getToolSchemas()),
-			$memory_store
-		);
+		try {
+			$llm_response = $llm_provider->chatCompletion(
+				$memory_messages,
+				$this->_inputs['system_prompt'] ?? '',
+				array_values($this->_getToolSchemas()),
+				$memory_store
+			);
+			
+		} catch(\Throwable $e) {
+			// The provider's own text can name the endpoint URL, credentials, or parts of the request, and
+			// `<output>.error` can be shown anywhere. Log it; return only a generic message.
+			DevblocksPlatform::logError(sprintf(
+				'[llm.agent] node=%s provider request failed: %s',
+				$this->node->getId(),
+				$e->getMessage()
+			));
+			
+			throw new Exception_DevblocksAutomationError('The model provider could not be reached, or the request failed.');
+		}
 		
 		// Tools
 		

@@ -127,12 +127,25 @@ class LlmChatAction extends AbstractAction {
 		$llm_provider = $this->_getLlmProvider(); /* @var $llm_provider Chat */
 		
 		// LLM
-		$llm_response = $llm_provider->chatCompletion(
-			$this->_inputs['messages'] ?? [],
-			$this->_inputs['system_prompt'] ?? '',
-			[],
-			new NoHistory()
-		);
+		try {
+			$llm_response = $llm_provider->chatCompletion(
+				$this->_inputs['messages'] ?? [],
+				$this->_inputs['system_prompt'] ?? '',
+				[],
+				new NoHistory()
+			);
+			
+		} catch(\Throwable $e) {
+			// The provider's own text can name the endpoint URL, credentials, or parts of the request, and
+			// `<output>.error` can be shown anywhere. Log it; return only a generic message.
+			DevblocksPlatform::logError(sprintf(
+				'[llm.chat] node=%s provider request failed: %s',
+				$this->node->getId(),
+				$e->getMessage()
+			));
+			
+			throw new Exception_DevblocksAutomationError('The model provider could not be reached, or the request failed.');
+		}
 		
 		// Return an abstract list of messages
 		$this->_dict->set($this->_output, [
