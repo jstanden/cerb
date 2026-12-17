@@ -86,7 +86,21 @@ class LlmEmbedAction extends AbstractAction {
 				$this->_inputs['texts'] = [$this->_inputs['texts']];
 			
 			if ($output) {
-				$results = $llm_provider->embed($this->_inputs['texts']);
+				try {
+					$results = $llm_provider->embed($this->_inputs['texts']);
+					
+				} catch(\Throwable $e) {
+					// The provider's (or Guzzle's) own text can name the endpoint URL and an api key in its
+					// query string, and `<output>.error` can be shown anywhere. Log it; return only the class.
+					DevblocksPlatform::logError(sprintf(
+						'[llm.embed] node=%s provider request failed: %s',
+						$this->node->getId(),
+						$e->getMessage()
+					));
+					
+					throw new Exception_DevblocksAutomationError('The model provider could not be reached, or the request failed.');
+				}
+				
 				$dict->set($output, $results);
 			}
 			
