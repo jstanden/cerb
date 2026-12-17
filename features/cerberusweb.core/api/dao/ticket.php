@@ -1165,6 +1165,20 @@ class DAO_Ticket extends Cerb_ORMHelper {
 			return false;
 		}
 		
+		// (ACL) Workers create tickets only in their own groups (like compose)
+		if(
+			!$id
+			&& $group
+			&& ($actor_dict = CerberusContexts::polymorphActorToDictionary($actor))
+			&& CerberusContexts::CONTEXT_WORKER == $actor_dict->_context
+			&& ($actor_worker = DAO_Worker::get($actor_dict->id))
+			&& !$actor_worker->is_superuser
+			&& !$actor_worker->isGroupMember($group->id)
+		) {
+			$error = "You are not a member of the given group.";
+			return false;
+		}
+		
 		// Owner
 		if($owner_id) {
 			if (!($owner = DAO_Worker::get($owner_id))) {
