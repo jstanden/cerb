@@ -1248,11 +1248,11 @@ class CerbAutomationAstNode implements JsonSerializable {
 	}
 	
 	private function _triggerError($error, DevblocksDictionaryDelegate $dict) {
-		$tpl_builder = DevblocksPlatform::services()->templateBuilder();
-		
+		// Error messages are plain text: they often quote the input that failed (which may come from a
+		// worker or visitor), and any author template (e.g. `error:`) was already built by its node.
 		$error_values = [
 			'at' => $this->getId(),
-			'message' => $tpl_builder->build($error, $dict),
+			'message' => strval($error),
 		];
 		
 		$dict->set('__exit', 'error');
