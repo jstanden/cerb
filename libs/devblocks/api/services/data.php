@@ -11,6 +11,26 @@ abstract class _DevblocksDataProvider {
 		if(($param = CerberusContexts::getGroupAclParamForWorker($context, CerberusApplication::getActiveWorker())))
 			$view->addParam($param, 'tmp_worker_acl');
 	}
+	
+	/**
+	 * (ACL) Record dimension labels are shown to everyone, but any other field of the record
+	 * requires the active worker to be able to read it.
+	 */
+	protected function _filterRecordModelsForLabel(?string $record_type, array $models, string $record_label) : array {
+		if(!$models || !$record_type || '_label' == $record_label)
+			return $models;
+		
+		// These results depend on the viewer, so they can't be cached for other workers
+		CerberusContexts::markOwnerAclUsed();
+		
+		if(!($context_ext = Extension_DevblocksContext::getByAlias($record_type, false)))
+			return [];
+		
+		if(($active_worker = CerberusApplication::getActiveWorker()) && !$active_worker->is_superuser)
+			$models = CerberusContexts::filterModelsByActorReadable($context_ext->class, $models, $active_worker);
+		
+		return $models;
+	}
 }
 
 class _DevblocksDataService {
