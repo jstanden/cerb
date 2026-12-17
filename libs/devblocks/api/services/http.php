@@ -215,7 +215,12 @@ class DevblocksHttpEgressFilter {
 	static function resolveHost(string $host) : array {
 		if(false !== @inet_pton($host))
 			return [$host];
-		
+
+		// Legacy numeric IPv4 forms (hex, octal, decimal, fewer than four parts) that curl accepts but a
+		// resolver may not (glibc only reads digits and dots), e.g. `0xa9fea9fe` or `169.254.0xa9.0xfe`
+		if(null !== ($ip = self::_parseLegacyIpv4($host)))
+			return [$ip];
+
 		$ips = [];
 		
 		if(is_array($v4 = @gethostbynamel($host)))
@@ -231,6 +236,80 @@ class DevblocksHttpEgressFilter {
 		}
 		
 		return array_values(array_unique($ips));
+	}
+	
+	/**
+	 * Parse an IPv4 address the way inet_aton() does: one to four parts, each decimal, octal (leading 0)
+	 * or hex (0x), where the last part fills the remaining bytes. Returns a dotted quad, or null.
+	 */
+	private static function _parseLegacyIpv4(string $host) : ?string {
+		$host = rtrim($host, '.');
+
+		if(!preg_match('#^(0x[0-9a-f]*|[0-9]+)(\.(0x[0-9a-f]*|[0-9]+)){0,3}$#i', $host))
+			return null;
+
+		$values = [];
+
+		foreach(explode('.', $host) as $part) {
+			if(0 === stripos($part, '0x')) {
+				$value = strlen($part) > 2 ? hexdec(substr($part, 2)) : 0;
+			} else if(strlen($part) > 1 && '0' == $part[0]) {
+				if(!preg_match('#^[0-7]+$#', $part))
+					return null;
+				$value = octdec($part);
+			} else {
+				$value = intval($part);
+			}
+
+			if(!is_int($value) || $value < 0)
+				return null;
+
+			$values[] = $value;
+		}
+
+		$last = array_pop($values);
+
+		foreach($values as $value) {
+			if($value > 255)
+				return null;
+		}
+
+		if($last >= (1 << (8 * (4 - count($values)))))
+			return null;
+
+		$n = $last;
+
+		foreach($values as $i => $value)
+			$n += $value << (8 * (3 - $i));
+
+		return long2ip($n);
+	}
+
+	/**
+	 * curl percent-decodes hosts, converts international names (including full-width digits and dots)
+	 * to ASCII, and ignores the zone of an IPv6 literal when picking an address. A resolver does none of
+	 * those, so without this `169.254.169.25%34` looks unresolvable. Returns null for an invalid host.
+	 */
+	private static function _canonicalizeHost(string $host) : ?string {
+		// parse_url() keeps the brackets on an IPv6 literal, which inet_pton() won't take.
+		if(str_starts_with($host, '['))
+			return explode('%', trim($host, '[]'), 2)[0];
+		
+		$host = rawurldecode($host);
+		
+		if(preg_match('#[^\x00-\x7f]#', $host)) {
+			if(!function_exists('idn_to_ascii'))
+				return null;
+			
+			if(!($host = @idn_to_ascii($host, IDNA_NONTRANSITIONAL_TO_ASCII, INTL_IDNA_VARIANT_UTS46)))
+				return null;
+		}
+		
+		// Never valid in a hostname
+		if('' === $host || preg_match('#[\x00-\x20\x7f%/\\\\?\#@:\[\]]#', $host))
+			return null;
+		
+		return $host;
 	}
 	
 	/**
@@ -263,8 +342,12 @@ class DevblocksHttpEgressFilter {
 			return null;
 		}
 		
-		// parse_url() keeps the brackets on an IPv6 literal, which inet_pton() won't take.
-		$host = trim($host, '[]');
+		// Read the host the way curl will, so we vet the same destination it connects to
+		if(is_null($host = self::_canonicalizeHost($host))) {
+			$error = 'the URL has an invalid host';
+			return null;
+		}
+		
 		$port = intval($parts['port'] ?? 0) ?: ('https' == $scheme ? 443 : 80);
 		$ips = self::resolveHost($host);
 		
