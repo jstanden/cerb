@@ -2172,7 +2172,8 @@ class DevblocksPlatform extends DevblocksEngine {
 		if($as_html)
 			$out = htmlentities($out, ENT_QUOTES, LANG_CHARSET_CODE);
 		
-		$out = str_replace(array_keys($replacements), $replacements, $out);
+		// Single pass, so a link's own text can't pull in the markup of another link
+		$out = strtr($out, $replacements);
 		
 		return $out;
 	}
