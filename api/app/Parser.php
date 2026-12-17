@@ -2292,6 +2292,18 @@ class CerberusParser {
 				$is_authenticated = $model->isValidAuthHeader($relay_auth_header, $proxy_worker);
 		}
 		
+		// (ACL) The worker must be able to reply to the ticket, and a signed relay must be for a message on it
+		if($is_authenticated) {
+			if(
+				!Context_Ticket::isWriteableByActor($proxy_ticket, $proxy_worker)
+				|| (is_numeric($is_authenticated) && (!($relay_message = DAO_Message::get($is_authenticated)) || $relay_message->ticket_id != $proxy_ticket->id))
+			) {
+				$model->setExitState(CerberusParserModel::STATE_FAILED, "Worker relay is not permitted on this ticket");
+				$logger->error('[Worker Relay] ' . $model->getStatusMessage());
+				return false;
+			}
+		}
+
 		// Compare worker signature, then auth
 		if($is_authenticated) {
 			$logger->info("[Worker Relay] Worker authentication successful. Proceeding.");
