@@ -1156,13 +1156,18 @@ EOD;
 		if(false == ($message = DAO_Message::get($id)))
 			DevblocksPlatform::dieWithHttpError(null, 404);
 		
-		if(!Context_Message::isReadableByActor($message, $active_worker))
+		// Same as the 'Send Again' button: a sent message on a ticket the worker can reply to
+		if(
+			!$message->is_outgoing
+			|| !Context_Message::isWriteableByActor($message, $active_worker)
+			|| !$active_worker->hasPriv('core.display.actions.reply')
+		)
 			DevblocksPlatform::dieWithHttpError(null, 403);
 		
 		$tpl->assign('message', $message);
 		
 		$error = null;
-		$source = CerberusMail::resend($message, $error, true);
+		$source = CerberusMail::resend($message, $error, true, $active_worker);
 		$tpl->assign('source', $source);
 		
 		$tpl->display('devblocks:cerberusweb.core::messages/resend_popup.tpl');
@@ -1184,10 +1189,14 @@ EOD;
 			
 			$error = null;
 			
-			if(!Context_Message::isWriteableByActor($message, $active_worker))
+			if(
+				!$message->is_outgoing
+				|| !Context_Message::isWriteableByActor($message, $active_worker)
+				|| !$active_worker->hasPriv('core.display.actions.reply')
+			)
 				throw new Exception_DevblocksAjaxError("You don't have permission to send this message.");
 			
-			if(!CerberusMail::resend($message, $error))
+			if(!CerberusMail::resend($message, $error, false, $active_worker))
 				throw new Exception_DevblocksAjaxError($error);
 			
 			echo json_encode([
