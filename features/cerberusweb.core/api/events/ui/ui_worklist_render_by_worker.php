@@ -57,11 +57,13 @@ class Event_UiWorklistRenderByWorker extends Extension_DevblocksEvent {
 		$events = DevblocksPlatform::services()->event();
 		$active_worker = CerberusApplication::getActiveWorker();
 		
-		return $events->trigger(
+		$behavior_actions = [];
+		
+		$result = $events->trigger(
 			new Model_DevblocksEvent(
 				self::ID,
 				array(
-					'_caller_actions' => &$actions,
+					'_caller_actions' => &$behavior_actions,
 					'context' => $context,
 					'view_id' => $view_id,
 					'worker' => $active_worker,
@@ -71,6 +73,10 @@ class Event_UiWorklistRenderByWorker extends Extension_DevblocksEvent {
 				)
 			)
 		);
+		
+		self::_keepCallerScripts($trigger_id, $behavior_actions, $actions);
+		
+		return $result;
 	}
 	
 	/**

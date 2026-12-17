@@ -25,11 +25,13 @@ class Event_MailBeforeUiComposeByWorker extends Extension_DevblocksEvent {
 	
 	static function trigger($trigger_id, $scope, $worker_id, &$actions) {
 		$events = DevblocksPlatform::services()->event();
-		return $events->trigger(
+		$behavior_actions = [];
+		
+		$result = $events->trigger(
 			new Model_DevblocksEvent(
 				self::ID,
 				array(
-					'_caller_actions' => &$actions,
+					'_caller_actions' => &$behavior_actions,
 					'scope' => $scope,
 					'worker_id' => $worker_id,
 					'_whisper' => array(
@@ -38,6 +40,10 @@ class Event_MailBeforeUiComposeByWorker extends Extension_DevblocksEvent {
 				)
 			)
 		);
+		
+		self::_keepCallerScripts($trigger_id, $behavior_actions, $actions);
+		
+		return $result;
 	}
 	
 	/**
