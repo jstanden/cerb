@@ -235,8 +235,10 @@ class ServiceProvider_Ldap extends Extension_ConnectedServiceProvider {
 				
 				sleep(2);
 				
+				// Don't carry over anything from an earlier login attempt (e.g. MFA passed as another worker)
 				$login_state
 					->setEmail($email)
+					->clearAuthState()
 					;
 				
 				$unauthenticated_worker = null;
