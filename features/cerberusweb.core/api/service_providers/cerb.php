@@ -225,7 +225,7 @@ class WgmCerb_API {
 		curl_setopt($ch, CURLOPT_HTTPHEADER, $header);
 		curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
 
-		$output = DevblocksPlatform::curlExec($ch);
+		$output = DevblocksPlatform::curlExec($ch, public_only: true); // Base URLs come from workers
 
 		$info = curl_getinfo($ch);
 		
