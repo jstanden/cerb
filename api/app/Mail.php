@@ -1431,7 +1431,7 @@ class CerberusMail {
 		return false;
 	}
 	
-	static function resend(Model_Message $message, &$error=null, $only_return_source=false) : string|bool {
+	static function resend(Model_Message $message, &$error=null, $only_return_source=false, ?Model_Worker $actor=null) : string|bool {
 		try {
 			$mail_service = DevblocksPlatform::services()->mail();
 			
@@ -1466,6 +1466,10 @@ class CerberusMail {
 				$properties['headers']['References'] = $current_headers['references'] . ' ' . $current_headers['message-id'];
 			
 			$properties['headers']['X-Cerb-Resend'] = 'true';
+			
+			// Files embedded in the content must be downloadable by the worker resending it
+			if($actor)
+				$properties['embed_actor_id'] = $actor->id;
 			
 			// Set the plaintext body
 

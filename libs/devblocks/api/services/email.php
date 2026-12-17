@@ -675,9 +675,15 @@ class Model_DevblocksOutboundEmail {
 		if(!($file_ids = array_values(array_unique(array_filter(DevblocksPlatform::sanitizeArray($file_ids, 'int'))))))
 			return [];
 		
-		// Automations and transactional mail without a worker are trusted with their own content
-		if(!($worker = $this->getWorker()))
-			return $file_ids;
+		// Automations and transactional mail without a worker are trusted with their own content,
+		// unless a worker started it (e.g. resending a message), in which case they must be able to download them
+		if(!($worker = $this->getWorker())) {
+			if(!($embed_actor_id = intval($this->getProperty('embed_actor_id', 0))))
+				return $file_ids;
+			
+			if(!($worker = DAO_Worker::get($embed_actor_id)))
+				return [];
+		}
 		
 		$allowed_ids = array_intersect(
 			$file_ids,
