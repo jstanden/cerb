@@ -146,10 +146,11 @@ class DAO_Comment extends Cerb_ORMHelper {
 			}
 		}
 
-		// When a worker creates a comment, verify they can comment on the target record
-		if(!$id) {
-			$target_context = $fields[self::CONTEXT] ?? null;
-			$target_context_id = intval($fields[self::CONTEXT_ID] ?? 0);
+		// When a worker creates a comment, or moves one to another record, verify they can comment on the target record
+		if(!$id || array_key_exists(self::CONTEXT, $fields) || array_key_exists(self::CONTEXT_ID, $fields)) {
+			$comment = $id ? DAO_Comment::get($id) : null;
+			$target_context = $fields[self::CONTEXT] ?? $comment?->context ?? null;
+			$target_context_id = intval($fields[self::CONTEXT_ID] ?? $comment?->context_id ?? 0);
 
 			if(
 				$target_context
