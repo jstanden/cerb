@@ -595,14 +595,29 @@ class UmScAccountController extends Extension_UmScController {
 					throw new Exception("The email address you provided is not available.");
 			}
 			
+			$meta_json = json_encode([
+				'contact_id' => intval($active_contact->id),
+				'email' => $add_email,
+			]);
+			
+			// Don't create (and mail) a new code while one is pending, like registration and recovery
+			$past_confirmation = DAO_ConfirmationCode::getWhere(sprintf("%s = %s AND %s = %s AND %s > %d",
+				Cerb_ORMHelper::escape(DAO_ConfirmationCode::NAMESPACE_KEY),
+				Cerb_ORMHelper::qstr('support_center.email.confirm'),
+				Cerb_ORMHelper::escape(DAO_ConfirmationCode::META_JSON),
+				Cerb_ORMHelper::qstr($meta_json),
+				Cerb_ORMHelper::escape(DAO_ConfirmationCode::CREATED),
+				time()-1800
+			));
+			
+			if($past_confirmation)
+				throw new Exception("A confirmation code was already sent to this email address. Please try again later.");
+			
 			// If available, send confirmation email w/ link
 			$fields = array(
 				DAO_ConfirmationCode::CONFIRMATION_CODE => CerberusApplication::generatePassword(8),
 				DAO_ConfirmationCode::NAMESPACE_KEY => 'support_center.email.confirm',
-				DAO_ConfirmationCode::META_JSON => json_encode(array(
-					'contact_id' => $active_contact->id,
-					'email' => $add_email,
-				)),
+				DAO_ConfirmationCode::META_JSON => $meta_json,
 				DAO_ConfirmationCode::CREATED => time(),
 			);
 			DAO_ConfirmationCode::create($fields);
