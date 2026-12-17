@@ -460,11 +460,11 @@ class DAO_Contact extends Cerb_ORMHelper {
 				
 			// Legacy hashing (Cerb < 12.0)
 			default:
-				if(!$contact->auth_salt)
+				// A failed legacy check also runs a dummy bcrypt verify, so its timing matches the modern hash
+				if(!$contact->auth_salt || !hash_equals($contact->auth_password, md5($contact->auth_salt . md5($password)))) {
+					password_verify($password, '$2y$12$jJTYvxXn40N9M5RxfCTncOZWELvy6.1gu.QqTAygrBOWCofB3HEpq');
 					return false;
-				
-				if(!hash_equals($contact->auth_password, md5($contact->auth_salt . md5($password))))
-					return false;
+				}
 				
 				self::_rehashPassword($contact, $password);
 				

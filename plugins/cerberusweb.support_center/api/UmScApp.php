@@ -1012,13 +1012,17 @@ class UmScLoginAuthenticator extends Extension_ScLoginAuthenticator {
 		$umsession->logout();
 		
 		try {
-			// Find the address
-			if(null == ($addy = DAO_Address::lookupAddress($email, FALSE)))
+			// Without a contact password to check, run a dummy bcrypt verify so the response time doesn't
+			// show which addresses have an account (the plaintext of this hash was random and discarded)
+			if(
+				null == ($addy = DAO_Address::lookupAddress($email, FALSE))
+				|| empty($addy->contact_id)
+				|| null == ($contact = $addy->getContact())
+				|| !$contact->auth_password
+			) {
+				password_verify($pass, '$2y$12$jJTYvxXn40N9M5RxfCTncOZWELvy6.1gu.QqTAygrBOWCofB3HEpq');
 				throw new Exception_DevblocksValidationError("Login failed.");
-			
-			// Not registered
-			if(empty($addy->contact_id) || null == ($contact = $addy->getContact()))
-				throw new Exception_DevblocksValidationError("Login failed.");
+			}
 			
 			if($addy->is_banned)
 				throw new Exception_DevblocksValidationError("Login failed.");
