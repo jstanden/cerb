@@ -566,6 +566,17 @@ class WorkspaceTab_DailyTaskBoard extends Extension_WorkspaceTab {
 		$live = $this->_getLiveProjects($config_ids, $active_worker);
 		if(!isset($live[$project_id]))
 			DevblocksPlatform::dieWithHttpError(null, 403);
+		
+		// (ACL) Creating tasks follows the worker's role privileges
+		if(!$active_worker->hasPriv(sprintf('contexts.%s.create', CerberusContexts::CONTEXT_TASK)))
+			DevblocksPlatform::dieWithHttpError(null, 403);
+		
+		// (ACL) Only re-rank tasks the worker can modify
+		if($order) {
+			$order = array_values(array_intersect($order, array_keys(array_filter(
+				CerberusContexts::isWriteableByActor(CerberusContexts::CONTEXT_TASK, DAO_Task::getIds($order), $active_worker) ?: []
+			))));
+		}
 
 		$fields = [
 			DAO_Task::TITLE => $title,
