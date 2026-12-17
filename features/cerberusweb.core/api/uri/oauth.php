@@ -112,7 +112,7 @@ class Controller_OAuth extends DevblocksControllerExtension {
 					
 					$oauth_client_id = $auth_request->getClient()->getIdentifier();
 					
-					if(!(DAO_OAuthApp::getByClientId($oauth_client_id)))
+					if(!($oauth_app = DAO_OAuthApp::getByClientId($oauth_client_id)))
 						throw OAuthServerException::invalidClient($http_request);
 					
 					$oauth_scopes = $auth_request->getScopes();
@@ -120,6 +120,10 @@ class Controller_OAuth extends DevblocksControllerExtension {
 					$oauth_scope_ids = array_map(function($scope) {
 						return $scope->getIdentifier();
 					}, $oauth_scopes);
+					
+					// Only scopes the app defines can be requested (and shown on the consent screen)
+					if(($unknown_scopes = array_values(array_diff($oauth_scope_ids, array_keys($oauth_app->getAvailableScopes() ?: [])))))
+						throw OAuthServerException::invalidScope(current($unknown_scopes), $auth_request->getRedirectUri());
 					
 					$login_state = CerbLoginWorkerAuthState::getInstance()
 						->setIsConsentRequired([
