@@ -1124,7 +1124,26 @@ class Model_TriggerEvent extends DevblocksRecordModel {
 		return $this->_runDecisionTree($dict, $dry_run, $event, $replay);
 	}
 	
+	private static array $_running_bot_ids = [];
+	
+	/**
+	 * Is the innermost running behavior one of this bot's? (e.g. so a bot can read its own config)
+	 */
+	public static function isRunningForBot(int $bot_id) : bool {
+		return $bot_id && end(self::$_running_bot_ids) === $bot_id;
+	}
+	
 	private function _runDecisionTree(DevblocksDictionaryDelegate $dict, $dry_run=false, ?Extension_DevblocksEvent $event=null, array $replay=[]) {
+		self::$_running_bot_ids[] = intval($this->bot_id);
+		
+		try {
+			return $this->_runDecisionTreeAsBot($dict, $dry_run, $event, $replay);
+		} finally {
+			array_pop(self::$_running_bot_ids);
+		}
+	}
+	
+	private function _runDecisionTreeAsBot(DevblocksDictionaryDelegate $dict, $dry_run=false, ?Extension_DevblocksEvent $event=null, array $replay=[]) {
 		$metrics = DevblocksPlatform::services()->metrics();
 		
 		$start_runtime = intval(microtime(true));

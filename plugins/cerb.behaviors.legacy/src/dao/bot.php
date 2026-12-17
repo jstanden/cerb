@@ -1215,6 +1215,23 @@ class Context_Bot extends Extension_DevblocksContext implements IDevblocksContex
 		];
 	}
 	
+	/**
+	 * (ACL) Workers only see a bot's configuration and behavior exports when they can edit the bot,
+	 * like in the UI. Bots and automations running on their own see them.
+	 */
+	private static function _isCurrentActorBotEditor(Model_Bot $bot) : bool {
+		// The bot's own behaviors, however they were started
+		if(Model_TriggerEvent::isRunningForBot($bot->id))
+			return true;
+		
+		$actor = CerberusContexts::getCurrentActor();
+		
+		if(CerberusContexts::CONTEXT_WORKER != ($actor['context'] ?? null))
+			return true;
+		
+		return (bool) Context_Bot::isWriteableByActor($bot, [CerberusContexts::CONTEXT_WORKER, $actor['context_id'] ?? 0]);
+	}
+	
 	function getContext($model, &$token_labels, &$token_values, $prefix=null) {
 		if(is_null($prefix))
 			$prefix = 'Bot:';
@@ -1304,8 +1321,8 @@ class Context_Bot extends Extension_DevblocksContext implements IDevblocksContex
 			$token_values['owner__context'] = $model->owner_context;
 			$token_values['owner_id'] = $model->owner_context_id;
 			
-			// Configuration JSON
-			$token_values['config'] = is_array($model->params['config'] ?? null) ? $model->params['config'] : [];
+			// Configuration JSON (only for those who can edit the bot)
+			$token_values['config'] = is_array($model->params['config'] ?? null) && self::_isCurrentActorBotEditor($model) ? $model->params['config'] : [];
 		}
 		
 		return true;
@@ -1385,6 +1402,10 @@ class Context_Bot extends Extension_DevblocksContext implements IDevblocksContex
 					break;
 
 				$values['behaviors'] = array();
+				
+				// Behavior exports (with node parameters) are only for those who can edit the bot
+				if(!self::_isCurrentActorBotEditor($va))
+					break;
 
 				$behaviors = $va->getBehaviors(null, true, 'pos');
 
