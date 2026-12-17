@@ -140,8 +140,23 @@ class ChRest_Records extends Extension_RestController {
 		$view->setAutoPersist(false);
 		$view->addParamsWithQuickSearch($query, true);
 		
-		// Don't create a duplicate of a record the worker can't read (updating it checks their permissions)
-		list($results, $total) = CerberusContexts::runWithoutOwnerAcl(fn() => $view->getData());
+		// (ACL) Search with the worker's own permissions. A record they can't read is treated as no match,
+		// so the outcome can't be used to learn anything about records they can't see.
+		$view->renderPage = 0;
+		$view->renderLimit = 100;
+		list($results, $total) = $view->getData();
+		
+		// When every match is on this page, only count the readable ones
+		if($total && $total == count($results)) {
+			$active_worker = CerberusApplication::getActiveWorker();
+			
+			$results = array_filter(
+				$results,
+				fn($id) => CerberusContexts::isReadableByActor($context->id, $id, $active_worker),
+				ARRAY_FILTER_USE_KEY
+			);
+			$total = count($results);
+		}
 		
 		if(0 == $total) {
 			$this->_createContextRecord($context);
