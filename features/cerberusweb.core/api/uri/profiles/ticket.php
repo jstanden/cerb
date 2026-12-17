@@ -322,13 +322,31 @@ class PageSection_ProfilesTicket extends Extension_PageSection {
 		
 		try {
 			$fields = $this->_peekEditorToRecordFields($_POST ?? [], $record_context);
-		
+			$spam_training = DevblocksPlatform::importGPC($_POST['spam_training'] ?? null, 'string', '');
+			
+			// An already closed ticket can stay closed
+			if(
+				Model_Ticket::STATUS_CLOSED == $fields['status_id']
+				&& !($id && Model_Ticket::STATUS_CLOSED == $ticket->status_id)
+				&& !$active_worker->hasPriv('core.ticket.actions.close')
+			)
+				throw new Exception_DevblocksAjaxValidationError('You do not have permission to close tickets.', 'status_id');
+			
+			// An already deleted ticket can stay deleted
+			if(
+				Model_Ticket::STATUS_DELETED == $fields['status_id']
+				&& !($id && Model_Ticket::STATUS_DELETED == $ticket->status_id)
+				&& !$active_worker->hasPriv(sprintf('contexts.%s.delete', CerberusContexts::CONTEXT_TICKET))
+			)
+				throw new Exception_DevblocksAjaxValidationError(DevblocksPlatform::translate('error.core.no_acl.delete'), 'status_id');
+			
+			if($spam_training && !$active_worker->hasPriv('core.ticket.actions.spam'))
+				throw new Exception_DevblocksAjaxValidationError('You do not have permission to change spam training.', 'spam_training');
+			
 			if(!($model = $this->_createOrUpdate($record_context, $id, $fields, $active_worker)))
 				throw new Exception_DevblocksAjaxValidationError('An unexpected error occurred while modifying the record.');
 			
 			// Spam Training
-			
-			$spam_training = DevblocksPlatform::importGPC($_POST['spam_training'] ?? null, 'string', '');
 			
 			if($spam_training) {
 				if('S'==$spam_training)
@@ -611,6 +629,9 @@ class PageSection_ProfilesTicket extends Extension_PageSection {
 		$reply_mode = DevblocksPlatform::importGPC($_POST['reply_mode'] ?? null, 'integer',0);
 		$draft_id = DevblocksPlatform::importGPC($_POST['draft_id'] ?? null, 'integer',0);
 		$reply_format = DevblocksPlatform::importGPC($_POST['reply_format'] ?? null, 'string','');
+		
+		if(!$active_worker->hasPriv($is_forward ? 'core.display.actions.forward' : 'core.display.actions.reply'))
+			DevblocksPlatform::dieWithHttpError(null, 403);
 		
 		// Get a draft
 		if(!$draft_id) {
@@ -1312,6 +1333,21 @@ EOD;
 			}
 		}
 		
+		if(array_key_exists('spam', $do) && !$active_worker->hasPriv('core.ticket.actions.spam'))
+			DevblocksPlatform::dieWithHttpError(null, 403);
+		
+		if(
+			Model_Ticket::STATUS_CLOSED == intval($do['status']['status_id'] ?? 0)
+			&& !$active_worker->hasPriv('core.ticket.actions.close')
+		)
+			DevblocksPlatform::dieWithHttpError(null, 403);
+		
+		if(
+			Model_Ticket::STATUS_DELETED == intval($do['status']['status_id'] ?? 0)
+			&& !$active_worker->hasPriv(sprintf('contexts.%s.delete', CerberusContexts::CONTEXT_TICKET))
+		)
+			DevblocksPlatform::dieWithHttpError(null, 403);
+		
 		// Do: Scheduled Behavior
 		if(0 != strlen($behavior_id)) {
 			$do['behavior'] = [
@@ -1450,6 +1486,9 @@ EOD;
 		if('POST' != DevblocksPlatform::getHttpMethod())
 			DevblocksPlatform::dieWithHttpError(null, 405);
 		
+		if(!CerberusApplication::getActiveWorker()->hasPriv('core.ticket.actions.close'))
+			DevblocksPlatform::dieWithHttpError(null, 403);
+		
 		$view_id = DevblocksPlatform::importGPC($_POST['view_id'] ?? null, 'string');
 		$ticket_ids = DevblocksPlatform::importGPC($_POST['ticket_id'] ?? null, 'array:integer');
 		
@@ -1572,6 +1611,9 @@ EOD;
 		if('POST' != DevblocksPlatform::getHttpMethod())
 			DevblocksPlatform::dieWithHttpError(null, 405);
 		
+		if(!CerberusApplication::getActiveWorker()->hasPriv('core.ticket.actions.spam'))
+			DevblocksPlatform::dieWithHttpError(null, 403);
+		
 		$view_id = DevblocksPlatform::importGPC($_POST['view_id'] ?? null, 'string');
 		$ticket_ids = DevblocksPlatform::importGPC($_POST['ticket_id'] ?? null, 'array:integer');
 		
@@ -1633,6 +1675,9 @@ EOD;
 		
 		if('POST' != DevblocksPlatform::getHttpMethod())
 			DevblocksPlatform::dieWithHttpError(null, 405);
+		
+		if(!CerberusApplication::getActiveWorker()->hasPriv('core.ticket.actions.spam'))
+			DevblocksPlatform::dieWithHttpError(null, 403);
 		
 		$view_id = DevblocksPlatform::importGPC($_POST['view_id'] ?? null, 'string');
 		$ticket_ids = DevblocksPlatform::importGPC($_POST['ticket_id'] ?? null, 'array:integer');
@@ -1865,6 +1910,9 @@ EOD;
 		if('POST' != DevblocksPlatform::getHttpMethod())
 			DevblocksPlatform::dieWithHttpError(null, 405);
 		
+		if(!CerberusApplication::getActiveWorker()->hasPriv('core.display.actions.split'))
+			DevblocksPlatform::dieWithHttpError(null, 403);
+		
 		if(false == ($message = DAO_Message::get($message_id)))
 			DevblocksPlatform::dieWithHttpError(null, 404);
 		
@@ -1967,6 +2015,9 @@ EOD;
 	private function _profileAction_quickSpam() {
 		if('POST' != DevblocksPlatform::getHttpMethod())
 			DevblocksPlatform::dieWithHttpError(null, 405);
+		
+		if(!CerberusApplication::getActiveWorker()->hasPriv('core.ticket.actions.spam'))
+			DevblocksPlatform::dieWithHttpError(null, 403);
 		
 		$ticket_id = DevblocksPlatform::importGPC($_POST['ticket_id'] ?? null, 'integer');
 		$is_spam = DevblocksPlatform::importGPC($_POST['is_spam'] ?? null, 'integer', 0);
