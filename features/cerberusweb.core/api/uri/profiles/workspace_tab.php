@@ -62,7 +62,11 @@ class PageSection_ProfilesWorkspaceTab extends Extension_PageSection {
 		if(!Context_WorkspacePage::isWriteableByActor($page, $active_worker))
 			DevblocksPlatform::dieWithHttpError(null, 403);
 		
-		if(false == ($tab = DAO_WorkspaceTab::get($tab_id))) {
+		// An existing tab must be on this page
+		if(($tab = DAO_WorkspaceTab::get($tab_id)) && $tab->workspace_page_id != $page->id)
+			DevblocksPlatform::dieWithHttpError(null, 403);
+		
+		if(!$tab) {
 			$tab = new Model_WorkspaceTab();
 			$tab->workspace_page_id = $page_id;
 			$tab->extension_id = $tab_extension->id;
