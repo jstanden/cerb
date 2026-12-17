@@ -1821,6 +1821,10 @@ class _DevblocksTwigExtensions extends \Twig\Extension\AbstractExtension {
 
 	// See: https://www.php.net/manual/en/function.gethostbyaddr.php
 	function function_dns_host_by_ip($ip) {
+		// Only in automations (like dns_get_record), not templates written by workers or visitors
+		if(!class_exists('_DevblocksAutomationService', false) || !_DevblocksAutomationService::isExecuting())
+			return '';
+		
 		return gethostbyaddr($ip) ?: '';
 	}
 	
