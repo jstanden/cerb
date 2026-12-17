@@ -2229,6 +2229,20 @@ class DevblocksEventHelper {
 		$tpl->display('devblocks:cerberusweb.core::events/action_run_behavior.tpl');
 	}
 	
+	/**
+	 * (ACL) A bot can only start behaviors its editor would offer: its own, or the public behaviors
+	 * of bots it can read.
+	 */
+	private static function _canBotStartBehavior(Model_TriggerEvent $behavior, $dict) : bool {
+		if(!(($trigger = $dict->__trigger ?? null) instanceof Model_TriggerEvent) || !($bot = $trigger->getBot()))
+			return false;
+		
+		if($behavior->bot_id == $bot->id)
+			return true;
+		
+		return array_key_exists($behavior->id, DAO_TriggerEvent::getReadableByActor($bot, $behavior->event_point, true));
+	}
+	
 	static function simulateActionRunBehavior($params, DevblocksDictionaryDelegate $dict) {
 		$behavior_id = $params['behavior_id'] ?? null;
 		$var = $params['var'] ?? null;
@@ -2244,6 +2258,9 @@ class DevblocksEventHelper {
 		
 		if(null == ($behavior = DAO_TriggerEvent::get($behavior_id)))
 			return "[ERROR] Behavior does not exist. Skipping...";
+
+		if(!self::_canBotStartBehavior($behavior, $dict))
+			return "[ERROR] This bot can't start that behavior. Skipping...";
 		
 		if($behavior->isDisabled())
 			return "[ERROR] Skipping disabled behavior...";
@@ -2380,6 +2397,9 @@ class DevblocksEventHelper {
 			return FALSE;
 		
 		if($behavior->isDisabled())
+			return FALSE;
+
+		if(!self::_canBotStartBehavior($behavior, $dict))
 			return FALSE;
 		
 		// Load event manifest
@@ -2521,6 +2541,9 @@ class DevblocksEventHelper {
 		
 		if(null == ($behavior = DAO_TriggerEvent::get($behavior_id)))
 			return "[ERROR] Behavior does not exist. Skipping...";
+
+		if(!self::_canBotStartBehavior($behavior, $dict))
+			return "[ERROR] This bot can't start that behavior. Skipping...";
 		
 		$out = sprintf(">>> Scheduling behavior\n".
 			"Behavior: %s\n".
@@ -2617,6 +2640,9 @@ class DevblocksEventHelper {
 			return FALSE;
 		
 		if(null == ($behavior = DAO_TriggerEvent::get($behavior_id)))
+			return FALSE;
+
+		if(!self::_canBotStartBehavior($behavior, $dict))
 			return FALSE;
 		
 		$tpl_builder = DevblocksPlatform::services()->templateBuilder();
