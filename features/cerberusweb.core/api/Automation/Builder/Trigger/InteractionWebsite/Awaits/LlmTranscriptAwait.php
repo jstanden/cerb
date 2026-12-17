@@ -58,6 +58,22 @@ class LlmTranscriptAwait extends AbstractAwait {
 		}
 
 		$tpl->assign('transcript_messages', $messages);
+		
+		// Model and visitor text is sanitized here, without outside images (they'd load in the visitor's
+		// browser). In PHP, since the sandboxed template can't call the purifier.
+		$filter_embeds = new \Cerb_HTMLPurifier_URIFilter_NoExternalEmbeds();
+		$messages_html = [];
+		
+		foreach($messages as $message_key => $message) {
+			$text = implode('', array_map(
+				fn($content) => strval($content['content'] ?? ''),
+				array_filter($message->getMessages(), fn($content) => 'text' == ($content['type'] ?? null))
+			));
+			
+			$messages_html[$message_key] = \DevblocksPlatform::purifyHTML(\DevblocksPlatform::parseMarkdown($text, true), false, true, [$filter_embeds]);
+		}
+		
+		$tpl->assign('transcript_messages_html', $messages_html);
 
 		// Display labels come from the session's persisted `tools:` block, not this component.
 		$tpl->assign('tool_map', $transcript->getToolMap());

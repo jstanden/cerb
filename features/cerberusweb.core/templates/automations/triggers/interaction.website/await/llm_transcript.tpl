@@ -6,7 +6,7 @@
 	{$has_agent_turn = false}
 
 	<div class="cerb-ui-chat">
-	{foreach from=$transcript_messages item=message}
+	{foreach from=$transcript_messages key=message_key item=message}
 		{strip}
 		{capture name=message_content}
 			{foreach from=$message->getMessages() item=content}
@@ -38,7 +38,7 @@
 
 				<div class="cerb-ui-chat--body">
 					<div class="emailBodyHtml">
-					{$smarty.capture.message_content|devblocks_markdown_to_html nofilter}
+					{$transcript_messages_html[$message_key] nofilter}
 					</div>
 				</div>
 

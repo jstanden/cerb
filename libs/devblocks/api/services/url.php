@@ -276,6 +276,22 @@ class _DevblocksUrlManager {
 	}
 };
 
+/**
+ * Drops embedded resources (e.g. images) from other hosts, and keeps links as they are. For HTML shown
+ * outside the worker UI (e.g. website interactions), where the image proxy isn't available.
+ */
+class Cerb_HTMLPurifier_URIFilter_NoExternalEmbeds extends HTMLPurifier_URIFilter {
+	public $name = 'CerbNoExternalEmbeds';
+	public $post = true;
+	
+	public function filter(&$uri, $config, $context) {
+		if($context->get('EmbeddedURI', true) && $uri->host)
+			return false;
+		
+		return true;
+	}
+}
+
 class Cerb_HTMLPurifier_URIFilter_Email extends HTMLPurifier_URIFilter {
 	/**
 	 * @type string

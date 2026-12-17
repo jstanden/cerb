@@ -292,7 +292,9 @@ class PageSection_SetupDevelopersLlmAgentTranscripts extends Extension_PageSecti
 
 			// Sanitize links to the `#cerb-external-link` + click-to-confirm popup (matches email display /
 			// sheets). NOT URIFilter_Extract — that rewrites links to dead `#uri-<code>` anchors.
-			$tpl->assign('filter_links', new \Cerb_HTMLPurifier_URIFilter_Email(true));
+			// Outside images are only proxied from the allowlist, like inbound mail: model text can carry
+			// instructions from customers (e.g. an image URL that encodes the reply's data)
+			$tpl->assign('filter_links', new \Cerb_HTMLPurifier_URIFilter_Email(false));
 
 			// Resolve the model + authentication connected account for the header (primed sessions only —
 			// a not-yet-primed/migrated one has NULL provider_params, so we simply omit these fields).
