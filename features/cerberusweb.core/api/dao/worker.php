@@ -1134,13 +1134,24 @@ class DAO_Worker extends Cerb_ORMHelper {
 	static function setAuth($worker_id, $password) {
 		$db = DevblocksPlatform::services()->database();
 		
+		// Changing (or removing) a password also revokes the worker's OAuth tokens, so a grant made
+		// before a compromise doesn't outlive it
+		
 		if(is_null($password)) {
-			return $db->ExecuteMaster(sprintf("DELETE FROM worker_auth_hash WHERE worker_id = %d",
+			$result = $db->ExecuteMaster(sprintf("DELETE FROM worker_auth_hash WHERE worker_id = %d",
 				$worker_id
 			));
 			
+			// Only when a password was actually removed (saving a worker without one calls this too)
+			if($result && $db->Affected_Rows())
+				DAO_OAuthToken::deleteByWorkerId($worker_id);
+			
+			return $result;
+			
 		} else {
 			$password_hash = password_hash($password, PASSWORD_DEFAULT);
+			
+			DAO_OAuthToken::deleteByWorkerId($worker_id);
 			
 			return $db->ExecuteMaster(sprintf("REPLACE INTO worker_auth_hash (worker_id, pass_hash, pass_salt, method) ".
 				"VALUES (%d, %s, %s, %d)",
