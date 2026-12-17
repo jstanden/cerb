@@ -492,7 +492,8 @@ abstract class C4_AbstractView {
 				}
 			} else {
 				self::marqueeFlush();
-				self::marqueeAppend($this->id, '[Warning] Required query: ' . $error);
+				// (The marquee is HTML; query errors can quote the query)
+				self::marqueeAppend($this->id, '[Warning] Required query: ' . DevblocksPlatform::strEscapeHtml(strval($error)));
 			}
 		}
 		
@@ -683,7 +684,8 @@ abstract class C4_AbstractView {
 			$this->addParams([false], true);
 			
 			if(!DevblocksPlatform::isStateless()) {
-				C4_AbstractView::marqueeAppend($this->id, $error);
+				// (The marquee is HTML; query errors can quote the query)
+				C4_AbstractView::marqueeAppend($this->id, DevblocksPlatform::strEscapeHtml(strval($error)));
 			} else {
 				DevblocksPlatform::logError('[Worklist error] ' . $error);
 			}
@@ -699,7 +701,8 @@ abstract class C4_AbstractView {
 			$this->addParamsRequired([false], true);
 			
 			if(!DevblocksPlatform::isStateless()) {
-				C4_AbstractView::marqueeAppend($this->id, $error);
+				// (The marquee is HTML; query errors can quote the query)
+				C4_AbstractView::marqueeAppend($this->id, DevblocksPlatform::strEscapeHtml(strval($error)));
 			} else {
 				DevblocksPlatform::logError('[Worklist error] ' . $error);
 			}

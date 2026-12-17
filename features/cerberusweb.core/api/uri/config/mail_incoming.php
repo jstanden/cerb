@@ -933,9 +933,10 @@ class PageSection_SetupMailIncoming extends Extension_PageSection {
 			// If successful, delete the referenced file and update marquee
 			
 			if(is_object($dict) && !empty($dict->id)) {
+				// (The marquee is HTML; the label is the message's subject)
 				C4_AbstractView::marqueeAppend($view_id, sprintf('<b>Created:</b> <a href="%s">%s</a>',
-					$dict->url,
-					$dict->_label
+					DevblocksPlatform::strEscapeHtml(strval($dict->url)),
+					DevblocksPlatform::strEscapeHtml(strval($dict->_label))
 				));
 				
 			} elseif(null === $dict) {
@@ -1005,7 +1006,7 @@ class PageSection_SetupMailIncoming extends Extension_PageSection {
 			@unlink($full_path);
 			
 			C4_AbstractView::marqueeAppend($view_id, sprintf('<b>Deleted file:</b> %s',
-				$file
+				DevblocksPlatform::strEscapeHtml($file)
 			));
 			
 			echo json_encode([
