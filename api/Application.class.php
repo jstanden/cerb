@@ -3558,6 +3558,11 @@ class Cerb_DevblocksSessionHandler implements IDevblocksHandler_Session {
 
 		$active_worker = CerberusApplication::getActiveWorker();
 		$user_id = !is_null($active_worker) ? $active_worker->id : 0;
+		
+		// (ACL) An impersonating session belongs to the admin, so ending the admin's sessions ends it too
+		if(($visit = CerberusApplication::getVisit()) && $visit->isImposter() && ($imposter = $visit->getImposter()))
+			$user_id = $imposter->id;
+		
 		$user_ip = DevblocksPlatform::getClientIp();
 		$user_agent = (isset($_SERVER['HTTP_USER_AGENT'])) ? $_SERVER['HTTP_USER_AGENT'] : '';
 
