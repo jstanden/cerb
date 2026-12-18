@@ -92,6 +92,14 @@
 		</td>
 	</tr>
 	<tr>
+		<td width="0%" nowrap="nowrap"><b>SSL Validation:</b></td>
+		<td width="100%">
+			<label><input type="radio" name="ssl_ignore_validation" value="0" {if empty($model->ssl_ignore_validation)}checked="checked"{/if}> Strict (recommended)</label>
+			<label><input type="radio" name="ssl_ignore_validation" value="1" {if $model->ssl_ignore_validation}checked="checked"{/if}> {'common.disabled'|devblocks_translate|capitalize}</label>
+			<div style="margin-top:0.25em;color:var(--cerb-color-text-secondary, #777);">Only disable for a mail server with a self-signed certificate (e.g. local development).</div>
+		</td>
+	</tr>
+	<tr>
 		<td width="0%" nowrap="nowrap"><b>Timeout:</b></td>
 		<td width="100%">
 			<input type="text" name="timeout_secs" value="{$model->timeout_secs|default:30}" size="5"> seconds
