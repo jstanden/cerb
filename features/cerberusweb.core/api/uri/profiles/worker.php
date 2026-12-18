@@ -511,6 +511,16 @@ class PageSection_ProfilesWorker extends Extension_PageSection {
 		
 		if($visit->isImposter()) {
 			if(null != ($imposter = $visit->getImposter())) {
+				// (ACL) Only switch back to an admin who is still active
+				if(
+					!($imposter = DAO_Worker::get($imposter->id))
+					|| $imposter->is_disabled
+					|| !$imposter->is_superuser
+				) {
+					DevblocksPlatform::services()->session()->clear();
+					DevblocksPlatform::dieWithHttpError(null, 403);
+				}
+				
 				$visit->setWorker($imposter);
 				$visit->setImposter(null);
 			}
