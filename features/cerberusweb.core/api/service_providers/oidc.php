@@ -384,20 +384,47 @@ class ServiceProvider_OpenIdConnect extends Extension_ConnectedServiceProvider {
 		
 		if(!array_key_exists('code', $_GET)) {
 			// Send to the authentication URL
-			$redirectUrl = $provider->getAuthorizationUrl();
+			$nonce = DevblocksPlatform::services()->string()->base64UrlEncode(random_bytes(16));
+			$redirectUrl = $provider->getAuthorizationUrl(['nonce' => $nonce]);
+			$_SESSION['oidc.state'] = $provider->getState();
+			$_SESSION['oidc.nonce'] = $nonce;
 			DevblocksPlatform::redirectURL($redirectUrl);
 		}
-		
+
+		// Verify the OAuth `state` parameter to protect the callback from CSRF
+		$expected_state = $_SESSION['oidc.state'] ?? null;
+		$given_state = $_GET['state'] ?? null;
+		unset($_SESSION['oidc.state']);
+
+		if(!$expected_state || !$given_state || !hash_equals($expected_state, $given_state)) {
+			DevblocksPlatform::logError("[OIDC] callback state mismatch");
+			$query = ['error' => 'auth.failed'];
+			DevblocksPlatform::redirect(new DevblocksHttpResponse(['login'], $query), 0);
+		}
+
+		// Single-use the request `nonce` so we can compare it to the ID token claim
+		$expected_nonce = $_SESSION['oidc.nonce'] ?? null;
+		unset($_SESSION['oidc.nonce']);
+
 		try {
 			$token = $provider->getAccessToken('authorization_code', [
 				'code' => $_GET['code']
 			]);
-			
+
 			$id_token = $token->getIdToken();
-			
+
+			$returned_nonce = $id_token->claims()->get('nonce');
+			if(!$expected_nonce || !$returned_nonce || !hash_equals($expected_nonce, $returned_nonce))
+				throw new Exception_DevblocksValidationError("The ID token nonce did not match the request.");
+
 			if(!($email = $id_token->claims()->get('email')))
 				throw new Exception_DevblocksValidationError("The ID token does not have an 'email' claim.");
-			
+
+			// If the IdP reports the verification status, require it to be verified.
+			// IdPs that don't emit the claim continue to work as before.
+			if($id_token->claims()->has('email_verified') && true !== $id_token->claims()->get('email_verified'))
+				throw new Exception_DevblocksValidationError("The ID token reports the 'email' claim as unverified.");
+
 			if(!($worker = DAO_Worker::getByEmail($email)))
 				throw new Exception_DevblocksValidationError("The ID token 'email' claim does not match a worker account.");
 			
