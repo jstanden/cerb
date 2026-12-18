@@ -288,7 +288,7 @@ class PageSection_ProfilesOpportunity extends Extension_PageSection {
 		
 		// Do: Status
 		if(0 != strlen($status)) {
-			if('deleted' == $status && !($active_worker && $active_worker->hasPriv('contexts.cerberusweb.contexts.opportunity.delete'))) {
+			if('deleted' == DevblocksPlatform::strLower($status) && !($active_worker && $active_worker->hasPriv('contexts.cerberusweb.contexts.opportunity.delete'))) {
 				// Do nothing if we don't have delete permission
 			} else {
 				$do['status'] = $status;
