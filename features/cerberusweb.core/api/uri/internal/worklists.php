@@ -1973,8 +1973,11 @@ class PageSection_InternalWorklists extends Extension_PageSection {
 					}
 				}
 				
-				// Only update existing records the worker can modify
-				if($meta['object_id'] && !CerberusContexts::isWriteableByActor($context_ext->id, $meta['object_id'], $active_worker))
+				// Only update existing records the worker can modify, which also requires the role's update privilege
+				if($meta['object_id'] && (
+					!$active_worker->hasPriv(sprintf('contexts.%s.update', $context_ext->id))
+					|| !CerberusContexts::isWriteableByActor($context_ext->id, $meta['object_id'], $active_worker)
+				))
 					continue;
 
 				// File custom fields can only contain files the worker can download
