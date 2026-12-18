@@ -218,6 +218,27 @@ class DAO_MailQueue extends Cerb_ORMHelper {
 			}
 		}
 
+		// Transactional drafts set their own sender, so only admins can create them or change their params as a
+		// worker (automations aren't workers). Re-saving the same params, like rescheduling, is allowed.
+		if(
+			($actor_dict = CerberusContexts::polymorphActorToDictionary($actor))
+			&& CerberusContexts::CONTEXT_WORKER == $actor_dict->_context
+			&& !CerberusContexts::isActorAnAdmin($actor_dict)
+		) {
+			$is_now_transactional = Model_MailQueue::TYPE_TRANSACTIONAL == ($fields[self::TYPE] ?? null)
+				&& (!$draft || Model_MailQueue::TYPE_TRANSACTIONAL != $draft->type);
+
+			$is_changing_transactional_params = $draft
+				&& Model_MailQueue::TYPE_TRANSACTIONAL == $draft->type
+				&& array_key_exists(self::PARAMS_JSON, $fields)
+				&& json_decode($fields[self::PARAMS_JSON] ?? '', true) != $draft->params;
+
+			if($is_now_transactional || $is_changing_transactional_params) {
+				$error = "Only administrators can create or modify transactional drafts.";
+				return false;
+			}
+		}
+
 		if(in_array($draft_type, [Model_MailQueue::TYPE_TICKET_REPLY, Model_MailQueue::TYPE_TICKET_FORWARD])) {
 			$ticket_id = intval($fields[self::TICKET_ID] ?? ($draft->ticket_id ?? 0));
 
