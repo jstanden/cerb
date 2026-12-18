@@ -1,7 +1,7 @@
 # [TODO] Automation timer for updating status on linked issues when closed
 workflow:
   name: cerb.integrations.gitlab.issues
-  version: 2025-02-21T00:00:00Z
+  version: 2026-12-17T00:00:00Z
   description: Search and link GitLab issues to tickets
   website: https://cerb.ai/workflows/cerb.integrations.gitlab.issues/
   requirements:
@@ -125,6 +125,12 @@ records:
             record_type: ticket
 
         start:
+          decision/validate:
+            outcome/noPerm:
+              if@bool: {{inputs.ticket.id and not cerb_record_writeable('ticket', inputs.ticket.id, 'worker', worker_id)}}
+              then:
+                return:
+                  alert: You don't have permission to modify this ticket.
           set/init:
             config@json: {{cerb_workflow_config('cerb.integrations.gitlab.issues')|json_encode}}
             project_names@json: {{config.gitlab_project_names|split_crlf|map((v) => {name:v})|json_encode}}
@@ -260,6 +266,12 @@ records:
             required@bool: yes
 
         start:
+          decision/validate:
+            outcome/noPerm:
+              if@bool: {{not cerb_record_writeable('ticket', inputs.ticket.id, 'worker', worker_id)}}
+              then:
+                return:
+                  alert: You don't have permission to modify this ticket.
           record.update:
             inputs:
               record_type: ticket

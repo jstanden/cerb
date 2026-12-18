@@ -1,6 +1,6 @@
 workflow:
   name: cerb.capture_feedback
-  version: 2025-02-21T00:00:00Z
+  version: 2026-12-17T00:00:00Z
   description: Capture user feedback while reading email messages
   website: https://cerb.ai/workflows/cerb.capture_feedback/
   requirements:
@@ -118,6 +118,12 @@ records:
             expand: sender__label
 
         start:
+          decision/validate:
+            outcome/noPerm:
+              if@bool: {{not cerb_record_readable('message', inputs.message.id, 'worker', worker_id)}}
+              then:
+                return:
+                  alert: You don't have permission to view this message.
           set:
             sentiments:
               praise:
