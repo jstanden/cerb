@@ -437,10 +437,15 @@ class FileImporter {
 		$writeable = [];
 
 		if($object_ids) {
-			$writeable = CerberusContexts::isWriteableByActor($this->_context_ext->id, $object_ids, $worker);
+			// Updating existing records also requires the role's update privilege
+			if(!$worker->hasPriv(sprintf('contexts.%s.update', $this->_context_ext->id))) {
+				$writeable = array_fill_keys($object_ids, false);
+			} else {
+				$writeable = CerberusContexts::isWriteableByActor($this->_context_ext->id, $object_ids, $worker);
 
-			if(!is_array($writeable))
-				$writeable = array_fill_keys($object_ids, (bool) $writeable);
+				if(!is_array($writeable))
+					$writeable = array_fill_keys($object_ids, (bool) $writeable);
+			}
 		}
 
 		$custom_field_defs = \DAO_CustomField::getAll();
