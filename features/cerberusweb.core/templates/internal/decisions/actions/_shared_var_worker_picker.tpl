@@ -134,7 +134,7 @@ $(function() {
 		if($li.find('img.cerb-avatar'))
 			$bubble.append($li.find('img.cerb-avatar').clone());
 
-		$bubble.append($li.find('a').text());
+		$bubble.append(document.createTextNode($li.find('a').text()));
 		$bubble.append($('<input type="hidden">').attr('name', '{$namePrefix}[{$param_name}]{if !$single}[]{/if}').attr('value', $key));
 		let $a = $('<a><span class="glyphicons glyphicons-circle-remove"></span></a>').appendTo($bubble);
 		$a.on('click', function(e) {

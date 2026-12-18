@@ -186,7 +186,7 @@ $(function() {
 			return;
 		
 		var $bubble = $('<li></li>');
-		$bubble.append($li.find('a').text());
+		$bubble.append(document.createTextNode($li.find('a').text()));
 		$bubble.append($('<input type="hidden" name="{$namePrefix}[{$param_name}][]">').attr('value',$key));
 		let $a = $('<a><span class="glyphicons glyphicons-circle-remove"></span></a>').appendTo($bubble);
 		$a.on('click', Devblocks.onClickRemoveParent);
