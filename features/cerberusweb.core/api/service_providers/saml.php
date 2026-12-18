@@ -66,13 +66,15 @@ class ServiceProvider_SAML extends Extension_ConnectedServiceProvider {
 		if(!($uri = $service->uri))
 			return false;
 		
-		$entity_id = $url_service->write(sprintf('c=sso&uri=%s&a=metadata', $uri), true);
-		$url_acs = $url_service->write(sprintf('c=sso&uri=%s', $uri), true);
-		$url_sls = $url_service->write(sprintf('c=sso&uri=%s&a=sls', $uri), true);
+		// (ACL) Our identity as the service provider never comes from the (client-sent) portal proxy headers,
+		// since assertions are checked against it
+		$entity_id = $url_service->write(sprintf('c=sso&uri=%s&a=metadata', $uri), true, false);
+		$url_acs = $url_service->write(sprintf('c=sso&uri=%s', $uri), true, false);
+		$url_sls = $url_service->write(sprintf('c=sso&uri=%s&a=sls', $uri), true, false);
 		
 		$settings = [
 			'strict' => true,
-			'baseurl' => $url_service->write('c=sso', true),
+			'baseurl' => $url_service->write('c=sso', true, false),
 			'sp' => [
 				'entityId' => $entity_id,
 				'assertionConsumerService' => [
