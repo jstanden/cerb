@@ -953,7 +953,8 @@ class Model_MailQueue extends DevblocksRecordModel {
 			$output = $preview_message->getBodyTemplateFromContent('saved', 'html');
 			$output = DevblocksPlatform::parseMarkdown($output);
 			
-			$filter = new Cerb_HTMLPurifier_URIFilter_Email(true);
+			// Outside images only from the allowlist, since replies and forwards quote senders' text
+			$filter = new Cerb_HTMLPurifier_URIFilter_Email(false);
 			return DevblocksPlatform::purifyHTML($output, true, true, [$filter]);
 		
 		} else {
