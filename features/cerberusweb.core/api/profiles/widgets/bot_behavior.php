@@ -89,7 +89,7 @@ class ProfileWidget_BotBehavior extends Extension_ProfileWidget {
 		foreach($actions as $action) {
 			switch($action['_action']) {
 				case 'render_html':
-					$html = @$action['html'];
+					$html = Event_DashboardWidgetRender::sanitizeRenderHtml($action['html'] ?? '', $behavior);
 					echo $html;
 					break;
 			}

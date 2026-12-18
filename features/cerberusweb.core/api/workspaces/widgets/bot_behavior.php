@@ -81,12 +81,10 @@ class WorkspaceWidget_BotBehavior extends Extension_WorkspaceWidget {
 		
 		$value = null;
 		
-		// [TODO] Do we need to sanitize this output for non-admins?
-		
 		foreach($actions as $action) {
 			switch($action['_action']) {
 				case 'render_html':
-					$html = @$action['html'];
+					$html = Event_DashboardWidgetRender::sanitizeRenderHtml($action['html'] ?? '', $widget_behavior);
 					echo $html;
 					break;
 			}
