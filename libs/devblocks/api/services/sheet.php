@@ -442,10 +442,11 @@ class DevblocksSheetCell implements JsonSerializable {
 
 class _DevblocksSheetServiceTypes {
 	/**
-	 * Whether cell HTML may include any proxied image (otherwise only the image proxy allowlist). Off for sheets whose templates are written by one
-	 * worker and rendered for another (e.g. project board cards), so they can't make requests elsewhere.
+	 * Whether cell HTML may include any proxied image (otherwise only the image proxy allowlist, like inbound
+	 * mail). Off, since sheet templates are often written by one worker and rendered for another (dashboards,
+	 * project board cards), and an outside image URL could carry the viewer's data elsewhere.
 	 */
-	public static bool $allow_images = true;
+	public static bool $allow_images = false;
 	
 	/**
 	 * Run $callback with images left out of cell HTML.
