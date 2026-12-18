@@ -108,7 +108,8 @@ class _DevblocksSessionManager {
 			session_unset();
 			session_destroy();
 		} else {
-			call_user_func(array($this->_handler_class, 'destroy'), $id);
+			// The handler's destroy() is an instance method
+			(new $this->_handler_class())->destroy($id);
 		}
 	}
 	
