@@ -164,6 +164,18 @@ if(!array_key_exists('ssl_ignore_validation', $columns)) {
 }
 
 // ===========================================================================
+// Update the built-in mail routing simulator to only choose messages the worker can read
+
+if($revision < 1495) { // 11.1.21
+	$path = realpath(APP_PATH . '/features/cerberusweb.core/assets/automations/') . '/ai.cerb.routingRuleBuilder.inputChooser.json';
+	
+	if(file_exists($path) && null !== ($automation_data = json_decode(file_get_contents($path), true)))
+		DAO_Automation::importFromJson($automation_data);
+	
+	unset($automation_data);
+}
+
+// ===========================================================================
 // Finish up
 
 return TRUE;
