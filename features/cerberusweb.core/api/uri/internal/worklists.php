@@ -669,6 +669,10 @@ class PageSection_InternalWorklists extends Extension_PageSection {
 				if(null == ($context_ext = Extension_DevblocksContext::getByViewClass(get_class($view), true)))
 					throw new Exception_DevblocksAjaxError("Invalid worklist record type.");
 				
+				// Check privs
+				if(!$active_worker->hasPriv(sprintf("contexts.%s.export", $context_ext->id)))
+					throw new Exception_DevblocksAjaxError("You do not have permission to export these records.");
+				
 				// Check prefs
 				
 				$pref_key_prefix = sprintf("worklist.%s.",
