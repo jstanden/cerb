@@ -98,7 +98,7 @@ $(function() {
 			return;
 
 		let $bubble = $('<li></li>');
-		$bubble.append($li.find('a').text());
+		$bubble.append(document.createTextNode($li.find('a').text()));
 		$bubble.append($('<input type="hidden">').attr('name', '{$namePrefix}[{$param_name}][]').attr('value', $key));
 		let $a = $('<a><span class="cerb-icons cerb-icon-circle-remove"></span></a>').appendTo($bubble);
 		$a.on('click', function(e) {
