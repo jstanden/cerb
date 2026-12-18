@@ -177,6 +177,10 @@ class PageSection_ProfilesWorkspaceTab extends Extension_PageSection {
 						if($package->point != 'workspace_tab')
 							throw new Exception_DevblocksAjaxValidationError("The selected package is not for this extension point.");
 						
+						// (ACL) Creating records from the library follows the worker's role privileges
+						if(!$active_worker->hasPriv(sprintf('contexts.%s.create', CerberusContexts::CONTEXT_WORKSPACE_TAB)))
+							throw new Exception_DevblocksAjaxValidationError(DevblocksPlatform::translate('error.core.no_acl.create'));
+						
 						$package_json = $package->getPackageJson();
 						$records_created = [];
 						

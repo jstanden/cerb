@@ -141,6 +141,10 @@ class PageSection_ProfilesWorkspaceWidget extends Extension_PageSection {
 						if($package->point != 'workspace_widget')
 							throw new Exception_DevblocksAjaxValidationError("The selected package is not for this extension point.");
 						
+						// (ACL) Creating records from the library follows the worker's role privileges
+						if(!$active_worker->hasPriv(sprintf('contexts.%s.create', CerberusContexts::CONTEXT_WORKSPACE_WIDGET)))
+							throw new Exception_DevblocksAjaxValidationError(DevblocksPlatform::translate('error.core.no_acl.create'));
+						
 						// The package imports as the application, so check the target tab as the worker here
 						if(!$workspace_tab_id || !Context_WorkspaceTab::isWriteableByActor($workspace_tab_id, $active_worker))
 							throw new Exception_DevblocksAjaxValidationError("You do not have permission to create widgets on this workspace tab.");
