@@ -64,7 +64,14 @@ class UmScApp extends Extension_CommunityPortal {
 	
 	const SESSION_CAPTCHA = 'write_captcha';
 	
-	private function _getModules($visible_only=false) {
+	/**
+	 * Whether a module (by URI) is visible to the current visitor of this portal.
+	 */
+	public static function isModuleVisible(string $module_uri) : bool {
+		return array_key_exists($module_uri, self::_getModules(true) ?: []);
+	}
+	
+	private static function _getModules($visible_only=false) {
 		static $_all_modules = null;
 		static $_visible_modules = null;
 		

@@ -110,8 +110,8 @@ class UmScAjaxController extends Extension_UmScController {
 		if(!($links = DAO_Attachment::getLinks($file_id)))
 			DevblocksPlatform::dieWithHttpError(null, 404);
 		
-		if(!$pass && isset($links[CerberusContexts::CONTEXT_KB_ARTICLE]) && class_exists('UmScKbController')) {
-			// Only KB articles published in this portal's knowledgebase categories
+		if(!$pass && isset($links[CerberusContexts::CONTEXT_KB_ARTICLE]) && class_exists('UmScKbController') && UmScApp::isModuleVisible('kb')) {
+			// Only KB articles published in this portal's knowledgebase categories, when the module is visible to this visitor
 			$kb_roots = DAO_CommunityToolProperty::getJson(ChPortalHelper::getCode(), UmScKbController::PARAM_KB_ROOTS, '[]');
 			
 			if($kb_roots) {
