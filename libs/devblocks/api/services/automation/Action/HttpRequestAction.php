@@ -11,7 +11,9 @@ use Exception_DevblocksAutomationError;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Utils;
 use Model_Automation;
+use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\UriInterface;
 
 class HttpRequestAction extends AbstractAction {
 	const ID = 'http.request';
@@ -194,7 +196,27 @@ class HttpRequestAction extends AbstractAction {
 
 				$request_options = [
 					'http_errors' => false,
-					'allow_redirects' => true,
+					'allow_redirects' => [
+						// The policy only saw `inputs:url:`, so each redirect target must be allowed by it too
+						'on_redirect' => function(RequestInterface $request, ResponseInterface $response, UriInterface $redirect_uri) use ($policy, $inputs, $output) {
+							$redirect_dict = DevblocksDictionaryDelegate::instance([
+								'node' => [
+									'id' => $this->node->getId(),
+									'type' => self::ID,
+								],
+								'inputs' => array_merge($inputs, ['url' => strval($redirect_uri)]),
+								'output' => $output,
+							]);
+
+							if(!$policy->isCommandAllowed(self::ID, $redirect_dict)) {
+								throw new Exception_DevblocksAutomationError(sprintf(
+									"The automation policy does not allow this command (%s) to follow a redirect to %s",
+									self::ID,
+									strval($redirect_uri)
+								));
+							}
+						},
+					],
 					'timeout' => 25,
 				];
 
