@@ -696,6 +696,12 @@ class ChRest_Tickets extends Extension_RestController implements IExtensionRestC
 		if(false === Context_Ticket::isWriteableByActor($ticket, $worker))
 			$this->error(self::ERRNO_CUSTOM, "You do not have write access to this ticket");
 		
+		if(!$worker->hasPriv($is_forward ? 'core.display.actions.forward' : 'core.display.actions.reply'))
+			$this->error(self::ERRNO_ACL, $is_forward ? "You do not have permission to forward tickets" : "You do not have permission to reply to tickets");
+		
+		if($dont_send && !$worker->hasPriv('core.mail.save_without_sending'))
+			$this->error(self::ERRNO_ACL, "You do not have permission to save replies without sending them");
+		
 		if(!empty($file_ids))
 			$file_ids = DevblocksPlatform::sanitizeArray($file_ids, 'integer', ['nonzero','unique']);
 		

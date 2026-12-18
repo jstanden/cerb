@@ -1053,6 +1053,10 @@ EOD;
 		if(!Context_Draft::isWriteableByActor($draft, $active_worker))
 			DevblocksPlatform::dieWithHttpError(null, 403);
 		
+		// Saving a reply without sending it requires that privilege
+		if('save' == ($draft->params['reply_mode'] ?? null) && !$active_worker->hasPriv('core.mail.save_without_sending'))
+			DevblocksPlatform::dieWithHttpError(null, 403);
+		
 		$error = null;
 		
 		if(false !== ($response = $draft->send($error)) && is_array($response)) {
