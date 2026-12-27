@@ -583,6 +583,10 @@ class DevblocksGpgEngine_OpenPGP extends Extension_DevblocksGpgEngine {
 		}
 	}
 	
+	private static function _isDocumentSignature(OpenPGP_SignaturePacket $signature) : bool {
+		return in_array(intval($signature->signature_type), [0x00, 0x01], true);
+	}
+	
 	function verify($signed_content, $signature = false) {
 		if($signature instanceof OpenPGP_SignaturePacket) {
 			$signature = new OpenPGP_Message([$signature]);
@@ -590,23 +594,33 @@ class DevblocksGpgEngine_OpenPGP extends Extension_DevblocksGpgEngine {
 			$signature = OpenPGP_Message::parse(OpenPGP::unarmor($signature, 'PGP SIGNATURE'));
 		}
 		
-		if($signed_content instanceof OpenPGP_Message) {
-			$msg = $signed_content;
+		if(!($signature instanceof OpenPGP_Message) || !$signature->packets)
+			return false;
 		
-		} else {
+		// (Security) A detached signature may only contain signature packets, never data to verify instead of ours
+		foreach($signature->packets as $s) {
+			if(!($s instanceof OpenPGP_SignaturePacket))
+				return false;
+		}
+		
+		$data = null;
+		
+		if(!($signed_content instanceof OpenPGP_Message)) {
 			$data = new OpenPGP_LiteralDataPacket($signed_content, ['format'=>'u','filename'=>'stuff.txt']);
 			$data->normalize(false);
-			
-			$msg = new OpenPGP_Message([
-				$signature->packets[0],
-				$data,
-			]);
 		}
 		
 		foreach($signature->packets as $s) {
 			if($s instanceof OpenPGP_SignaturePacket) { /* @var OpenPGP_SignaturePacket $s */
+				// (Security) Only signatures over a document (binary or text), not key or certification signatures
+				if(!self::_isDocumentSignature($s))
+					continue;
+				
 				if (!($public_key = DAO_GpgPublicKey::getByFingerprint($s->issuer())))
 					continue;
+				
+				// Verify this signature against our own copy of the signed content
+				$msg = $data ? new OpenPGP_Message([$s, $data]) : $signed_content;
 				
 				$pub_key = OpenPGP_Message::parse(OpenPGP::unarmor($public_key->key_text, 'PGP PUBLIC KEY BLOCK'));
 				
@@ -623,6 +637,9 @@ class DevblocksGpgEngine_OpenPGP extends Extension_DevblocksGpgEngine {
 					return false;
 				
 				$verified_signature = $verified_signatures[0]; /* @var OpenPGP_SignaturePacket $verified_signature */
+				
+				if(!self::_isDocumentSignature($verified_signature))
+					return false;
 				
 				$signed_at = 0;
 				

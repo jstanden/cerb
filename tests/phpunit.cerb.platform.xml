@@ -11,6 +11,7 @@
 			<file>devblocks/services/DevblocksSearchTest.php</file>
 			<file>devblocks/services/DevblocksStatsTest.php</file>
 			<file>devblocks/services/DevblocksMfaTest.php</file>
+			<file>devblocks/services/DevblocksGpgTest.php</file>
 			<file>devblocks/services/DevblocksDictionaryTest.php</file>
 			<file>devblocks/services/DevblocksQueryTest.php</file>
 			<file>devblocks/services/DevblocksQueueTest.php</file>
