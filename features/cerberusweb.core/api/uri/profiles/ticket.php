@@ -1141,7 +1141,8 @@ EOD;
 				$output = $tpl_builder->build($html_template->content, $dict);
 			}
 			
-			$filter = new Cerb_HTMLPurifier_URIFilter_Email(true);
+			// Outside images only from the allowlist, since replies quote senders' text
+			$filter = new Cerb_HTMLPurifier_URIFilter_Email(false);
 			$output = DevblocksPlatform::purifyHTML($output, true, true, [$filter]);
 			
 		} else {
