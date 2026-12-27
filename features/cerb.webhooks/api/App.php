@@ -30,7 +30,8 @@ class Controller_Webhooks implements DevblocksHttpRequestHandler {
 		]);
 		$dict->mergeKeys('webhook_', DevblocksDictionaryDelegate::getDictionaryFromModel($webhook, CerberusContexts::CONTEXT_WEBHOOK_LISTENER));
 		
-		$this->respond($webhook->automations_kata, $dict, $error);
+		// Listener responses are served from the Cerb origin, so only admin bots' legacy behaviors run
+		$this->respond($webhook->automations_kata, $dict, $error, true);
 	}
 	
 	/**
