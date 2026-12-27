@@ -48,10 +48,9 @@ class UmScHistoryController extends Extension_UmScController {
 			// Query
 			$query = '';
 			
-			if(@$prompts['created']) {
-				$query .= sprintf('created:"%s" ',
-					str_replace('"', '', $prompts['created'])
-				);
+			// Quotes and backslashes can't appear in a date range, and would let the value escape its quotes
+			if(is_string($prompts['created'] ?? null) && ($created = trim(str_replace(['"', '\\'], '', $prompts['created'])))) {
+				$query .= sprintf('created:"%s" ', $created);
 			}
 			
 			if(@$prompts['status']) {
