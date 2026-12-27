@@ -161,4 +161,14 @@ class CerberusMailTest extends TestCase {
 		$actual = CerberusMail::decodeMimeHeader("=?ISO-8859-1?Q?Keld=20J=F8rn=20Simonsen?= <keld@example.com>");
 		$this->assertEquals($expected, $actual);
 	}
-};
+	
+	public function testEscapeHashCommands() {
+		// Lines from someone else that start with '#' can't run as the worker's #commands
+		$this->assertEquals(
+			" #comment hi\nText #notacommand\n #start note\r #unwatch",
+			CerberusMail::escapeHashCommands("#comment hi\nText #notacommand\n#start note\r#unwatch")
+		);
+		
+		$this->assertEquals('No commands', CerberusMail::escapeHashCommands('No commands'));
+	}
+}

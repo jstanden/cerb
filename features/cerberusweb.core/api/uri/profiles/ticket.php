@@ -425,6 +425,7 @@ class PageSection_ProfilesTicket extends Extension_PageSection {
 			if(0 != $signature_pos)
 				$content .= "#signature\n\n";
 			
+			$forward_start = strlen($content);
 			$content .= DevblocksPlatform::translate('display.reply.forward.banner') . "\n";
 			
 			if(array_key_exists('subject', $message_headers))
@@ -458,6 +459,9 @@ class PageSection_ProfilesTicket extends Extension_PageSection {
 				);
 
 			$content .= "\n" . trim($message->getContent());
+			
+			// (Security) The forwarded headers and text are someone else's, so they can't run as #commands
+			$content = substr($content, 0, $forward_start) . CerberusMail::escapeHashCommands(substr($content, $forward_start));
 			
 		// Normal reply (non-forward)
 		} else {
@@ -510,7 +514,8 @@ class PageSection_ProfilesTicket extends Extension_PageSection {
 					DevblocksPlatform::translate('display.reply.reply_banner'),
 					[
 						DevblocksPlatform::services()->date()->formatTime('D, d M Y', $message->created_date),
-						$message->getSender()->getNameWithEmail() ?? ''
+						// (Security) A sender's name is one line, so it can't add #commands above the quote
+						preg_replace('/[\r\n]+/', ' ', $message->getSender()->getNameWithEmail() ?? '')
 					]
 				);
 				

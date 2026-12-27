@@ -23,7 +23,7 @@
 ## Instructions: https://cerb.ai/guides/mail/relaying/
 ##
 ## {if !empty($sender_name)}{$sender->getName()} &lt;{$sender->email}&gt;{else}{$sender->email}{/if} wrote:
-{$message->getContent()}</textarea>
+{$message->getContent()|trim|indent:1:'> '}</textarea>
 
 	<label><input type="checkbox" name="include_attachments" value="1"> Include attachments</label>
 </fieldset>

@@ -180,6 +180,12 @@ class DAO_Contact extends Cerb_ORMHelper {
 		if(!is_array($ids)) $ids = [$ids];
 		$ids = DevblocksPlatform::sanitizeArray($ids, 'int');
 		
+		// Names are a single line
+		foreach([self::FIRST_NAME, self::LAST_NAME] as $name_field) {
+			if(array_key_exists($name_field, $fields) && is_string($fields[$name_field]))
+				$fields[$name_field] = trim(preg_replace('/[\r\n]+/', ' ', $fields[$name_field]));
+		}
+		
 		if(!isset($fields[self::UPDATED_AT]))
 			$fields[self::UPDATED_AT] = time();
 		
@@ -906,11 +912,11 @@ class Model_Contact extends DevblocksRecordModel {
 	private $_org_model = null;
 	
 	function getName() {
-		return sprintf("%s%s%s",
+		return preg_replace('/[\r\n]+/', ' ', sprintf("%s%s%s",
 			$this->first_name,
 			(!empty($this->first_name) && !empty($this->last_name)) ? " " : "",
 			$this->last_name
-		);
+		));
 	}
 	
 	function getNameWithEmail() {

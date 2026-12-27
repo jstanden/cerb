@@ -1053,6 +1053,14 @@ class CerberusMail {
 		$message_properties['content'] = implode("\n", $lines_out);
 	}
 	
+	/**
+	 * Indent lines that start with '#' so text from someone else (a forwarded message, a sender's
+	 * name) can't run as the sending worker's #commands.
+	 */
+	static function escapeHashCommands(string $text) : string {
+		return preg_replace('/(^|[\r\n])#/', '$1 #', $text);
+	}
+	
 	static function parseReplyHashCommands(Model_worker $worker, array &$message_properties, array &$commands) {
 		$lines_in = DevblocksPlatform::parseCrlfString($message_properties['content'], true, false);
 		$lines_out = [];
@@ -1325,9 +1333,10 @@ class CerberusMail {
 				"## %s%s wrote:\r\n".
 				"%s",
 				$ticket_url,
-				(!empty($sender_name) ? ($sender_name . ' ') : ''),
+				(!empty($sender_name) ? (preg_replace('/[\r\n]+/', ' ', $sender_name) . ' ') : ''),
 				$sender->email,
-				$message->getContent()
+				// (Security) Quote the sender's text, so its lines can't run as commands when the worker replies
+				DevblocksPlatform::services()->string()->indentWith(trim($message->getContent()), '> ')
 			);
 		}
 		
