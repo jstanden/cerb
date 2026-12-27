@@ -950,7 +950,21 @@ class Context_Bucket extends Extension_DevblocksContext implements IDevblocksCon
 	}
 	
 	static function isDeletableByActor($models, $actor) {
-		return self::isWriteableByActor($models, $actor);
+		$results = self::isWriteableByActor($models, $actor);
+		
+		// (Security) A group's default bucket can't be deleted, since new mail is routed to it
+		if(!($dicts = CerberusContexts::polymorphModelsToDictionaries($models, CerberusContexts::CONTEXT_BUCKET)))
+			return CerberusContexts::denyEverything($models);
+		
+		if(!is_array($results))
+			return $results && !array_shift($dicts)->is_default;
+		
+		foreach($dicts as $id => $dict) {
+			if($dict->is_default)
+				$results[$id] = false;
+		}
+		
+		return $results;
 	}
 	
 	function profileGetUrl($context_id) {
