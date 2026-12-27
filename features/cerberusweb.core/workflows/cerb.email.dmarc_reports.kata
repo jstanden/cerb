@@ -1,6 +1,6 @@
 workflow:
   name: cerb.email.dmarc_reports
-  version: 2026-12-17T00:00:00Z
+  version: 2026-12-27T00:00:00Z
   description: Parse DMARC report attachments in email
   website: https://cerb.ai/workflows/cerb.email.dmarc_reports/
   requirements:
@@ -113,7 +113,7 @@ records:
         start:
           decision/validate:
             outcome/noPerm:
-              if@bool: {{not cerb_record_readable('attachment', inputs.file.id, 'worker', worker_id)}}
+              if@bool: {{not cerb_file_downloadable(inputs.file.id, 'worker', worker_id)}}
               then:
                 return:
                   alert: You don't have permission to view this file.

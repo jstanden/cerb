@@ -18,7 +18,7 @@ workflow:
       record_type: connected_account
       record_query: service:(deepl)
       multiple@bool: no
-  version: 2025-02-21T00:00:00Z
+  version: 2026-12-27T00:00:00Z
 records:
   automation/translateFunc:
     fields:
@@ -214,6 +214,12 @@ records:
           outcome/noSelection:
             if@bool: {{inputs.text is empty}}
             then:
+              decision/validate:
+                outcome/noPerm:
+                  if@bool: {{not cerb_record_readable('message', caller_params.message_id, 'worker', worker_id)}}
+                  then:
+                    return:
+                      alert: You don't have permission to view this message.
               set:
                 message__context: message
                 message_id: {{caller_params.message_id}}

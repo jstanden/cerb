@@ -5,7 +5,7 @@ workflow:
   requirements:
     cerb_version: >=12.0 <12.1
     cerb_plugins: cerberusweb.core
-  version: 2025-02-21T00:00:00Z
+  version: 2026-12-27T00:00:00Z
 records:
   automation/workerInteraction:
     fields:
@@ -22,6 +22,12 @@ records:
             required@bool: yes
 
         start:
+          decision/validate:
+            outcome/noPerm:
+              if@bool: {{not cerb_record_readable(inputs.record_type, inputs.record_id, 'worker', worker_id)}}
+              then:
+                return:
+                  alert: You don't have permission to view this record.
           set/load:
             record_id@int: {{inputs.record_id}}
             record__context: {{inputs.record_type}}

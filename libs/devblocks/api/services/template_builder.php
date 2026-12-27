@@ -360,6 +360,7 @@ class _DevblocksTemplateBuilder {
 				'cerb_current_worker',
 				'cerb_extract_mentions',
 				'cerb_extract_uris',
+				'cerb_file_downloadable',
 				'cerb_file_url',
 				'cerb_has_priv',
 				'cerb_placeholders_list',
@@ -1426,6 +1427,7 @@ class _DevblocksTwigExtensions extends \Twig\Extension\AbstractExtension {
 			new \Twig\TwigFunction('cerb_has_priv', [$this, 'function_cerb_has_priv']),
 			new \Twig\TwigFunction('cerb_placeholders_list', [$this, 'function_cerb_placeholders_list'], ['needs_environment' => true]),
 			new \Twig\TwigFunction('cerb_plugin_enabled', [$this, 'function_cerb_plugin_enabled']),
+			new \Twig\TwigFunction('cerb_file_downloadable', [$this, 'function_cerb_file_downloadable']),
 			new \Twig\TwigFunction('cerb_record_readable', [$this, 'function_cerb_record_readable']),
 			new \Twig\TwigFunction('cerb_record_writeable', [$this, 'function_cerb_record_writeable']),
 			new \Twig\TwigFunction('cerb_workflow_config', [$this, 'function_cerb_workflow_config']),
@@ -1631,6 +1633,19 @@ class _DevblocksTwigExtensions extends \Twig\Extension\AbstractExtension {
 			return false;
 		
 		return $worker->hasPriv($priv);
+	}
+	
+	function function_cerb_file_downloadable($file_id, $actor_context=null, $actor_context_id=null) {
+		if(is_null($actor_context) && is_null($actor_context_id)) {
+			$actor = CerberusApplication::getActiveWorker();
+		} else {
+			$actor = [$actor_context, $actor_context_id];
+		}
+		
+		if(!is_numeric($file_id) || !$file_id)
+			return false;
+		
+		return (bool) Context_Attachment::isDownloadableByActor(intval($file_id), $actor);
 	}
 	
 	function function_cerb_record_readable($record_context, $record_id, $actor_context=null, $actor_context_id=null) {
