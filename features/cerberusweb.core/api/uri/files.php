@@ -76,9 +76,27 @@ class ChFilesController extends DevblocksControllerExtension {
 		$mime_type = DevblocksPlatform::strLower($file->mime_type);
 		$size = $file_stats['size'];
 		
+		// (Security) Only binary media may be served in byte ranges, since a range skips the
+		// plain text and HTML sanitizing below
+		$rangeable_mime_types = [
+			'application/pdf',
+			'audio/mpeg',
+			'audio/ogg',
+			'audio/wav',
+			'audio/x-wav',
+			'image/gif',
+			'image/jpeg',
+			'image/png',
+			'video/mp4',
+			'video/mpeg',
+			'video/quicktime',
+		];
+		
+		$is_rangeable = in_array($mime_type, $rangeable_mime_types);
+		
 		// Set headers
 		DevblocksPlatform::services()->http()
-			->setHeader('Accept-Ranges', 'bytes')
+			->setHeader('Accept-Ranges', $is_rangeable ? 'bytes' : 'none')
 			->setHeader('Cache-Control', 'max-age=604800') // 1 wk // , must-revalidate
 			->setHeader('Expires', gmdate('D, d M Y H:i:s',time()+604800) . ' GMT') // 1 wk
 			->setHeader('Pragma', 'cache')
@@ -92,19 +110,27 @@ class ChFilesController extends DevblocksControllerExtension {
 				)
 			;
 			
-		} else {
+		} else if($is_rangeable && $size > 0) {
 			$range = DevblocksPlatform::importGPC($_SERVER['HTTP_RANGE'] ?? null, 'string', null);
 			
-			if($range) {
-				list($range_unit, $value) = array_pad(explode('=', $range, 2), 2, null);
-				
-				if($range_unit != 'bytes')
-					DevblocksPlatform::dieWithHttpError('Bad Request', 400);
-				
-				list($range_from, $range_to) = array_pad(explode('-', $value, 2), 2, null);
-				
-				if(!$range_to)
+			// A single range: `bytes=from-`, `bytes=from-to` or `bytes=-suffix`
+			if($range && preg_match('/^bytes=(\d*)-(\d*)$/', trim($range), $range_matches) && ('' !== $range_matches[1] || '' !== $range_matches[2])) {
+				if('' === $range_matches[1]) {
+					$range_from = max(0, $size - intval($range_matches[2]));
 					$range_to = $size - 1;
+				} else {
+					$range_from = intval($range_matches[1]);
+					$range_to = '' === $range_matches[2] ? $size - 1 : min(intval($range_matches[2]), $size - 1);
+				}
+				
+				if($range_from >= $size || $range_from > $range_to) {
+					header('HTTP/1.1 416 Range Not Satisfiable');
+					DevblocksPlatform::services()->http()
+						->setHeader('Content-Range', sprintf('bytes */%d', $size))
+					;
+					fclose($fp);
+					return;
+				}
 				
 				$length = ($range_to - $range_from) + 1;
 				
@@ -112,7 +138,7 @@ class ChFilesController extends DevblocksControllerExtension {
 				
 				DevblocksPlatform::services()->http()
 					->setHeader('Content-Type', $mime_type)
-					->setHeader('Content-Length', intval($length))
+					->setHeader('Content-Length', $length)
 					->setHeader('Content-Range', sprintf('bytes %d-%d/%d', $range_from, $range_to, $size))
 				;
 				
@@ -134,8 +160,8 @@ class ChFilesController extends DevblocksControllerExtension {
 					flush();
 				}
 				
-				$handled = true;
 				fclose($fp);
+				return;
 			}
 		}
 		
