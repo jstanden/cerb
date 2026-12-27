@@ -793,10 +793,13 @@ class _DevblocksSheetServiceTypes {
 					$svg_data = '';
 				}
 				
-				if(!($img = $sanitizer->sanitize($svg_data)))
+				if(!is_string($svg_data) || !($img = $sanitizer->sanitize($svg_data)))
 					return '';
 				
-				return $img;
+				// (Security) A self-contained image, since the browser loads nothing an image's svg refers to
+				return sprintf('<img src="data:image/svg+xml;base64,%s" style="vertical-align:middle;">',
+					base64_encode($img)
+				);
 			
 			} else if(
 				array_key_exists('record_uri', $column_params)
@@ -1331,6 +1334,10 @@ class _DevblocksSheetServiceTypes {
 				if($value >= $threshold)
 					$color = $threshold_color;
 			}
+			
+			// (Security) Only a color, never other CSS
+			if(!is_string($color) || !preg_match('/^(#[0-9a-fA-F]{3,8}|[a-zA-Z]+|(rgb|rgba|hsl|hsla)\([0-9.,%\s\/]+\)|var\(--[a-zA-Z0-9_-]+\))$/', trim($color)))
+				$color = 'rgb(175,175,175)';
 			
 			if('text' == ($environment['format'] ?? null)) {
 				return intval($value);
