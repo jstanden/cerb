@@ -2458,10 +2458,39 @@ class CerberusContexts {
 
 		if(!is_array($vars))
 			$vars = [];
-
+		
+		if(in_array($format, ['html', 'html-cards']))
+			return self::buildActivityLogHtml($log_entry->entry['message'], $vars);
+		
 		return $tpl_builder->build($log_entry->entry['message'], $vars);
 	}
 
+	/**
+	 * Build an activity log message as HTML. The message is text: it's built with markers in place
+	 * of the variables (which are already HTML), escaped, and only then are the variables put back.
+	 */
+	static function buildActivityLogHtml(string $message, array $vars) : string {
+		$tpl_builder = DevblocksPlatform::services()->templateBuilder();
+		
+		$marker_prefix = 'cerbvar' . bin2hex(random_bytes(8)) . 'x';
+		$markers = [];
+		$marker_vars = [];
+		$marker_idx = 0;
+		
+		foreach($vars as $k => $v) {
+			$marker = $marker_prefix . $marker_idx++ . 'x';
+			$markers[$marker] = is_scalar($v) ? strval($v) : '';
+			$marker_vars[$k] = $marker;
+		}
+		
+		$output = $tpl_builder->build($message, $marker_vars);
+		
+		if(!is_string($output))
+			return '';
+		
+		return strtr(DevblocksPlatform::strEscapeHtml($output), $markers);
+	}
+	
 	static function parseContextUrl($url) {
 		// Handle the cerb:type:id format
 		if(
