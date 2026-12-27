@@ -171,7 +171,12 @@ class DAO_MailQueue extends Cerb_ORMHelper {
 		if(!self::_onBeforeUpdateByActorCheckContextPrivs($actor, $context, $id, $error))
 			return false;
 		
-		if(array_key_exists(self::TYPE, $fields) && in_array($fields[self::TYPE], ['mail.compose','ticket.reply','ticket.forward'])) {
+		// The draft's type, whether it's changing or not
+		$draft = $id ? DAO_MailQueue::get($id) : null;
+		$draft_type = $fields[self::TYPE] ?? ($draft->type ?? null);
+		
+		// (Security) Check the draft's sender on every change, even when the type isn't changing
+		if(in_array($draft_type, ['mail.compose','ticket.reply','ticket.forward'])) {
 			if(array_key_exists(self::WORKER_ID, $fields)) {
 				$worker_id = $fields[self::WORKER_ID] ?? null;
 				
@@ -186,10 +191,6 @@ class DAO_MailQueue extends Cerb_ORMHelper {
 				}
 			}
 		}
-
-		// Replies and forwards must target a ticket the actor can modify
-		$draft = $id ? DAO_MailQueue::get($id) : null;
-		$draft_type = $fields[self::TYPE] ?? ($draft->type ?? null);
 
 		// Workers can only compose from groups they're members of
 		if(

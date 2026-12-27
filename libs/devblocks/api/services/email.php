@@ -671,8 +671,9 @@ class Model_DevblocksOutboundEmail {
 	}
 	
 	/**
-	 * Only files that belong to this message may be embedded: its attachments, files the sending
-	 * worker uploaded, or files from signatures and HTML templates. When a worker is sending (or
+	 * Only files that belong to this message may be embedded: its attachments, or files from
+	 * signatures and HTML templates. Not every file the sending worker uploaded, since quoted text
+	 * from outside senders can reference any file by its URL. When a worker is sending (or
 	 * started the send, like resending a message), they must also be able to download the file.
 	 * Mail without a worker (automations) can embed the same files, without the worker checks,
 	 * since its content may include text from outside senders.
@@ -699,9 +700,8 @@ class Model_DevblocksOutboundEmail {
 		]);
 		
 		$linked_rows = $db->GetArrayMaster(sprintf(
-			"SELECT DISTINCT attachment_id FROM attachment_link WHERE attachment_id IN (%s) AND (%s context IN (%s))",
+			"SELECT DISTINCT attachment_id FROM attachment_link WHERE attachment_id IN (%s) AND context IN (%s)",
 			implode(',', $file_ids),
-			$worker ? sprintf("(context = %s AND context_id = %d) OR", $db->qstr(CerberusContexts::CONTEXT_WORKER), $worker->id) : '',
 			implode(',', $link_contexts)
 		));
 		
