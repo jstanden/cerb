@@ -1141,9 +1141,12 @@ class _DevblocksSheetServiceTypes {
 			}
 			
 			if(array_key_exists('query', $column_params)) {
-				$search_query = $column_params['query'];
+				// The sheet author's own query may use placeholders
+				$search_query = $tpl_builder->build($column_params['query'], $sheet_dict);
 			} else if(array_key_exists('query_key', $column_params)) {
+				// (Security) Values from the record are plain text, never a template
 				$search_query = $sheet_dict->get($column_params['query_key']);
+				$search_query = is_scalar($search_query) ? strval($search_query) : '';
 			} else if(array_key_exists('query_template', $column_params)) {
 				$search_query = $tpl_builder->build($column_params['query_template'], $sheet_dict);
 				$search_query = DevblocksPlatform::purifyHTML($search_query, false, true, [$filter]);
@@ -1158,7 +1161,7 @@ class _DevblocksSheetServiceTypes {
 				if(!($context_ext = Extension_DevblocksContext::getByAlias($search_context, true)))
 					return '';
 				
-				if(false === ($search_query = $tpl_builder->build($search_query, $sheet_dict)))
+				if(false === $search_query)
 					return '';
 				
 				$icon = '';
@@ -1205,9 +1208,12 @@ class _DevblocksSheetServiceTypes {
 			}
 			
 			if(array_key_exists('query', $column_params)) {
-				$search_query = $column_params['query'];
+				// The sheet author's own query may use placeholders
+				$search_query = $tpl_builder->build($column_params['query'], $sheet_dict);
 			} else if(array_key_exists('query_key', $column_params)) {
+				// (Security) Values from the record are plain text, never a template
 				$search_query = $sheet_dict->get($column_params['query_key']);
+				$search_query = is_scalar($search_query) ? strval($search_query) : '';
 			} else if(array_key_exists('query_template', $column_params)) {
 				$search_query = $tpl_builder->build($column_params['query_template'], $sheet_dict);
 				$search_query = DevblocksPlatform::purifyHTML($search_query, false, true, [$filter]);
@@ -1215,7 +1221,7 @@ class _DevblocksSheetServiceTypes {
 				$search_query = '';
 			}
 			
-			if(!($query = $tpl_builder->build($search_query, $sheet_dict)))
+			if(!($query = $search_query))
 				return;
 			
 			if(!$search_context || !($context_ext = Extension_DevblocksContext::getByAlias($search_context, true)))
