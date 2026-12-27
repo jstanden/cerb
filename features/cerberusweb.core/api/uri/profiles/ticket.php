@@ -504,7 +504,8 @@ class PageSection_ProfilesTicket extends Extension_PageSection {
 			$tpl->assign('suggested_recipients', DAO_Ticket::findMissingRequestersInHeaders($message_headers, $requesters));
 			
 			// If quoting content
-			if(in_array($reply_mode, [0,2])) {
+			// (Security) Don't quote an incoming encrypted message back to its sender, since Cerb decrypts it for any sender
+			if(in_array($reply_mode, [0,2]) && ($is_forward || !($message->was_encrypted && !$message->is_outgoing))) {
 				$quoted_content = vsprintf(
 					DevblocksPlatform::translate('display.reply.reply_banner'),
 					[
