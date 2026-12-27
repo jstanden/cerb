@@ -721,6 +721,9 @@ class DAO_MailQueue extends Cerb_ORMHelper {
 		if(array_key_exists('gpg_sign', $properties))
 			$params['options_gpg_sign'] = $properties['gpg_sign'];
 		
+		if(array_key_exists('dont_send', $properties))
+			$params['options_dont_send'] = $properties['dont_send'] ? 1 : 0;
+		
 		if(array_key_exists('is_forward', $properties))
 			$params['is_forward'] = $properties['is_forward'];
 		
