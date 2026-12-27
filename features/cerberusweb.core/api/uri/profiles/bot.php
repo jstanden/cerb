@@ -1042,7 +1042,7 @@ class PageSection_ProfilesBot extends Extension_PageSection {
 						break;
 					
 					// (ACL) Only admin-owned bots can respond with unfiltered HTML
-					if(in_array($params['format'] ?? '', ['html','markdown']) && !$this->_isAdminBotAction($params))
+					if(in_array($params['format'] ?? '', ['html','markdown']) && !$this->_isAdminBotAction($params, $behavior))
 						$msg = $this->_purifyBotHtml($msg);
 					
 					$tpl->assign('message', $msg);
@@ -1258,16 +1258,15 @@ class PageSection_ProfilesBot extends Extension_PageSection {
 	}
 	
 	/**
-	 * Whether the behavior that produced this action belongs to a bot with administrator authority
+	 * Whether this action came from the running behavior, and its bot has administrator authority.
+	 * A behavior can write any entry into its own action list, so an entry naming another behavior
+	 * is never trusted.
 	 */
-	private function _isAdminBotAction(array $params) : bool {
-		if(!($trigger_id = intval($params['_trigger_id'] ?? 0)))
+	private function _isAdminBotAction(array $params, Model_TriggerEvent $behavior) : bool {
+		if(intval($params['_trigger_id'] ?? 0) != $behavior->id)
 			return false;
 		
-		if(!($trigger = DAO_TriggerEvent::get($trigger_id)))
-			return false;
-		
-		if(!($bot = $trigger->getBot()))
+		if(!($bot = $behavior->getBot()))
 			return false;
 		
 		return CerberusContexts::isActorAnAdmin($bot);
@@ -1554,7 +1553,7 @@ class PageSection_ProfilesBot extends Extension_PageSection {
 						break;
 					
 					// (ACL) Only admin-owned bots can send unfiltered HTML
-					if(in_array($params['format'] ?? '', ['html','markdown']) && !$this->_isAdminBotAction($params))
+					if(in_array($params['format'] ?? '', ['html','markdown']) && !$this->_isAdminBotAction($params, $behavior))
 						$msg = $this->_purifyBotHtml($msg);
 					
 					$delay_ms = DevblocksPlatform::intClamp(@$params['delay_ms'], 0, 10000);
@@ -1570,7 +1569,7 @@ class PageSection_ProfilesBot extends Extension_PageSection {
 						break;
 					
 					// (ACL) Only admin-owned bots can send scripts
-					if(!$this->_isAdminBotAction($params))
+					if(!$this->_isAdminBotAction($params, $behavior))
 						break;
 					
 					$tpl->assign('script', $script);
