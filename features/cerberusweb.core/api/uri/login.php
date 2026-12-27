@@ -231,8 +231,9 @@ class Page_Login extends CerberusPageExtension {
 		if(!($unauthenticated_worker = DAO_Worker::getByEmail($email))) {
 			password_verify($password, '$2y$12$jJTYvxXn40N9M5RxfCTncOZWELvy6.1gu.QqTAygrBOWCofB3HEpq');
 
+			// Same delay as a wrong password for a real worker
 			$query = ['error' => 'auth.failed'];
-			DevblocksPlatform::redirect(new DevblocksHttpRequest(['login'], $query));
+			DevblocksPlatform::redirect(new DevblocksHttpRequest(['login'], $query), 1);
 		}
 		
 		// Check if worker is disabled, fail early
