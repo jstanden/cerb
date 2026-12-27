@@ -478,8 +478,9 @@ class PageSection_ProfilesCardWidget extends Extension_PageSection {
 		if(!Context_CardWidget::isReadableByActor($card_widget, $active_worker))
 			DevblocksPlatform::dieWithHttpError(null, 403);
 		
-		// (ACL) Stats in widgets authored by admins aren't limited to the viewer's groups
-		$author_acl_scope = CerberusContexts::enterWidgetAuthorScope(true);
+		// (ACL) Stats in widgets authored by admins aren't limited to the viewer's groups. The Metrics
+		// Explorer runs filters the viewer chose, so it uses the viewer's own access.
+		$author_acl_scope = CerberusContexts::enterWidgetAuthorScope(!($extension instanceof CardWidget_MetricsExplorer));
 		
 		if($extension instanceof Extension_CardWidget) {
 			if(false === ($extension->invoke($invoke_action, $card_widget))) {

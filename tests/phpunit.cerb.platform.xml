@@ -24,6 +24,7 @@
 		</testsuite>
 		<testsuite name="Cerb">
 			<file>cerb/CerberusApplicationUtilsTest.php</file>
+			<file>cerb/CerbQuickSearchLexerTest.php</file>
 			<file>cerb/CerberusMailTest.php</file>
 			<file>cerb/CerberusContextsTest.php</file>
 		</testsuite>

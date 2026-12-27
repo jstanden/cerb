@@ -4838,6 +4838,14 @@ class CerbQuickSearchLexer {
 		return true;
 	}
 	
+	/**
+	 * Escape a value for inside double quotes, so it can't end the quotes early when parsed again.
+	 * A trailing backslash would escape the closing quote and can't be written, so it's dropped.
+	 */
+	private static function _escapeQuotedValue(string $value) : string {
+		return str_replace('"', '\\"', rtrim($value, '\\'));
+	}
+	
 	static function getTokensAsQuery($tokens) {
 		$string = null;
 		$group_stack = [];
@@ -4881,7 +4889,7 @@ class CerbQuickSearchLexer {
 							return $value;
 							
 						} else { // Quote strings
-							return '"' . $value . '"';
+							return '"' . self::_escapeQuotedValue(strval($value)) . '"';
 						}
 					}, $token->value);
 					
@@ -4890,7 +4898,7 @@ class CerbQuickSearchLexer {
 					
 				case 'T_QUOTED_TEXT':
 					// Escape any quotes
-					$string .= '"' . str_replace('"', '\\"', $token->value);
+					$string .= '"' . self::_escapeQuotedValue(strval($token->value));
 					break;
 					
 				case 'T_TEXT':
