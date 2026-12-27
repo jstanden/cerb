@@ -95,20 +95,20 @@ $(function() {
                 
                 {if 'albersUsa' == $map.projection.type}
                     projection = d3.geoAlbersUsa()
-                        .scale({$map.projection.scale|escape:'javascript'})
+                        .scale({$map.projection.scale|floatval})
                         .translate([width/2, height/2])
                         ;
                 {elseif 'naturalEarth' == $map.projection.type}
                     projection = d3.geoNaturalEarth1()
-                        .scale({$map.projection.scale|escape:'javascript'})
+                        .scale({$map.projection.scale|floatval})
                         .translate([width/2, height/2])
-                        .center([{$map.projection.center.longitude|escape:'javascript'}, {$map.projection.center.latitude|escape:'javascript'}])
+                        .center([{$map.projection.center.longitude|floatval}, {$map.projection.center.latitude|floatval}])
                         ;
                 {else}
                     projection = d3.geoMercator()
-                        .scale({$map.projection.scale|escape:'javascript'})
+                        .scale({$map.projection.scale|floatval})
                         .translate([width/2, height/2])
-                        .center([{$map.projection.center.longitude|escape:'javascript'}, {$map.projection.center.latitude|escape:'javascript'}])
+                        .center([{$map.projection.center.longitude|floatval}, {$map.projection.center.latitude|floatval}])
                         ;
                 {/if}
                 
