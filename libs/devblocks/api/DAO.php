@@ -1108,7 +1108,12 @@ abstract class DevblocksORMHelper {
 				if(isset($fields[$param->field]))
 					$tables[$fields[$param->field]->db_table] = $fields[$param->field]->db_table;
 				
+				// Parenthesize each condition so an OR inside one can't escape the AND that joins them
 				$where = $search_class::getWhereSQL($param);
+				$where = is_scalar($where) ? trim(strval($where)) : '';
+				
+				if(0 != strlen($where))
+					$where = sprintf('(%s)', $where);
 			}
 			
 			if(isset($where) && is_scalar($where) && 0 != strlen(strval($where))) {
@@ -1206,7 +1211,11 @@ abstract class DevblocksORMHelper {
 							// [JAS]: Indexes for optimization
 							$tables[$fields[$p->field]->db_table] = $fields[$p->field]->db_table;
 							
-							$group_wheres[] = $search_class::getWhereSQL($p);
+							$group_where = $search_class::getWhereSQL($p);
+							$group_where = is_scalar($group_where) ? trim(strval($group_where)) : '';
+							
+							if(0 != strlen($group_where))
+								$group_wheres[] = sprintf('(%s)', $group_where);
 						}
 						
 						$where = sprintf("%s",

@@ -1170,7 +1170,9 @@ abstract class DevblocksSearchFields implements IDevblocksSearchFields {
 		}
 		
 		if(!empty($wheres))
-			return implode(' OR ', $wheres);
+			return sprintf('(%s)', implode(' OR ', $wheres));
+		
+		return '0';
 	}
 	
 	static function _getWhereSQLFromContextLinksField(DevblocksSearchCriteria $param, $from_context, $pkey) {

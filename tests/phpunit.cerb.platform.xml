@@ -4,6 +4,7 @@
 		<testsuite name="Devblocks Platform">
 			<file>devblocks/DevblocksEngineTest.php</file>
 			<file>devblocks/DevblocksPlatformTest.php</file>
+			<file>devblocks/DevblocksSearchParamsTest.php</file>
 			<file>devblocks/services/DevblocksCacheTest.php</file>
 			<file>devblocks/services/DevblocksDateTest.php</file>
 			<file>devblocks/services/DevblocksStringTest.php</file>
