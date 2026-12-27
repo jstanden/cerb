@@ -39,8 +39,8 @@
  * - Jeff Standen and Dan Hildebrandt
  *	 Founders at Webgroup Media LLC; Developers of Cerb
  */
-const APP_BUILD = 2026122102;
-const APP_VERSION = '12.0.11';
+const APP_BUILD = 2026122702;
+const APP_VERSION = '12.0.12';
 
 define("APP_MAIL_PATH", APP_STORAGE_PATH . '/mail/');
 
