@@ -5369,6 +5369,14 @@ class DevblocksEventHelper {
 		if(is_array($new_ids))
 			$objects = $view->getDataAsObjects($new_ids);
 		
+		// (ACL) Only keep records the bot can read
+		if(is_array($objects) && $objects) {
+			if(!($context_ext = Extension_DevblocksContext::get($context, false)))
+				return;
+			
+			$objects = CerberusContexts::filterModelsByActorReadable($context_ext->class, $objects, $bot);
+		}
+		
 		if(is_array($objects))
 		foreach($new_ids as $new_id) {
 			$object = isset($objects[$new_id]) ? $objects[$new_id] : null;
