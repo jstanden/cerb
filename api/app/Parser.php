@@ -878,6 +878,10 @@ class CerberusParser {
 				
 				$part_signature = $part->get_child(2);
 				
+				// (Security) The second part must be the signature, not more content shown as the message
+				if(0 != strcasecmp('application/pgp-signature', $part_signature->data['content-type'] ?? ''))
+					break;
+				
 				$signature = $part_signature->extract_body(MAILPARSE_EXTRACT_RETURN);
 				
 				// Denote valid signature on saved message
