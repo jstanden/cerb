@@ -1060,7 +1060,10 @@ EOD;
 			DevblocksPlatform::dieWithHttpError(null, 403);
 		
 		// Saving a reply without sending it requires that privilege
-		if('save' == ($draft->params['reply_mode'] ?? null) && !$active_worker->hasPriv('core.mail.save_without_sending'))
+		if(
+			('save' == ($draft->params['reply_mode'] ?? null) || !empty($draft->params['options_dont_send']))
+			&& !$active_worker->hasPriv('core.mail.save_without_sending')
+		)
 			DevblocksPlatform::dieWithHttpError(null, 403);
 		
 		$error = null;

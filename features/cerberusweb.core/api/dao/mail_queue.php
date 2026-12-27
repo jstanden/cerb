@@ -263,6 +263,17 @@ class DAO_MailQueue extends Cerb_ORMHelper {
 			}
 		}
 
+		// (Security) Queueing a draft to send needs the same role privileges as sending it from the web
+		if(
+			!empty($fields[self::IS_QUEUED])
+			&& ($actor_dict = CerberusContexts::polymorphActorToDictionary($actor))
+			&& CerberusContexts::CONTEXT_WORKER == $actor_dict->_context
+			&& ($actor_worker = DAO_Worker::get($actor_dict->id))
+			&& !self::_isQueueAllowedByWorkerPrivs($actor_worker, $draft_type, array_key_exists(self::PARAMS_JSON, $fields) ? json_decode($fields[self::PARAMS_JSON] ?? '', true) : ($draft->params ?? []), $error)
+		) {
+			return false;
+		}
+		
 		// Attached files must already be downloadable by the actor (or already be on this draft)
 		if(array_key_exists(self::PARAMS_JSON, $fields)) {
 			$params = json_decode($fields[self::PARAMS_JSON] ?? '', true);
@@ -284,6 +295,51 @@ class DAO_MailQueue extends Cerb_ORMHelper {
 			}
 		}
 
+		return true;
+	}
+	
+	/**
+	 * Whether a worker's role allows sending a draft of this type with these params
+	 */
+	private static function _isQueueAllowedByWorkerPrivs(Model_Worker $worker, ?string $draft_type, $params, &$error=null) : bool {
+		if(!is_array($params))
+			$params = [];
+		
+		$privs = [];
+		
+		switch($draft_type) {
+			case Model_MailQueue::TYPE_COMPOSE:
+				$privs[] = sprintf('contexts.%s.create', CerberusContexts::CONTEXT_TICKET);
+				break;
+			
+			case Model_MailQueue::TYPE_TICKET_REPLY:
+				$privs[] = 'core.display.actions.reply';
+				break;
+			
+			case Model_MailQueue::TYPE_TICKET_FORWARD:
+				$privs[] = 'core.display.actions.forward';
+				break;
+			
+			default:
+				return true;
+		}
+		
+		if(Model_Ticket::STATUS_CLOSED == intval($params['status_id'] ?? -1))
+			$privs[] = 'core.ticket.actions.close';
+		
+		if(Model_Ticket::STATUS_DELETED == intval($params['status_id'] ?? -1))
+			$privs[] = sprintf('contexts.%s.delete', CerberusContexts::CONTEXT_TICKET);
+		
+		if(!empty($params['options_dont_send']))
+			$privs[] = 'core.mail.save_without_sending';
+		
+		foreach($privs as $priv) {
+			if(!$worker->hasPriv($priv)) {
+				$error = DevblocksPlatform::translate('error.core.no_acl.edit');
+				return false;
+			}
+		}
+		
 		return true;
 	}
 	

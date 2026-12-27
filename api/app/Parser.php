@@ -2304,6 +2304,7 @@ class CerberusParser {
 		if($is_authenticated) {
 			if(
 				!Context_Ticket::isWriteableByActor($proxy_ticket, $proxy_worker)
+				|| !$proxy_worker->hasPriv('core.display.actions.reply')
 				|| (is_numeric($is_authenticated) && (!($relay_message = DAO_Message::get($is_authenticated)) || $relay_message->ticket_id != $proxy_ticket->id))
 			) {
 				$model->setExitState(CerberusParserModel::STATE_FAILED, "Worker relay is not permitted on this ticket");
@@ -2448,7 +2449,9 @@ class CerberusParser {
 						break;
 					case 'c':
 					case 'closed':
-						$properties['status_id'] = Model_Ticket::STATUS_CLOSED;
+						// (ACL) Closing needs that role privilege
+						if($proxy_worker->hasPriv('core.ticket.actions.close'))
+							$properties['status_id'] = Model_Ticket::STATUS_CLOSED;
 						break;
 				}
 				
@@ -2511,6 +2514,12 @@ class CerberusParser {
 				&& null !== ($response[1] ?? null)
 			) {
 				$model->setMessageId($response[1]);
+			}
+			
+			// (ACL) Comments and notes need that role privilege
+			if(!$proxy_worker->hasPriv(sprintf('contexts.%s.create', CerberusContexts::CONTEXT_COMMENT))) {
+				$comments = [];
+				$notes = [];
 			}
 			
 			// Comments

@@ -576,6 +576,13 @@ class ChRest_Tickets extends Extension_RestController implements IExtensionRestC
 		if(!empty($bcc))
 			$properties['bcc'] = $bcc;
 		
+		// (Security) Closing or deleting needs the same role privileges as in the web UI
+		if(2 == $status && !$worker->hasPriv('core.ticket.actions.close'))
+			$this->error(self::ERRNO_ACL, "You do not have permission to close tickets.");
+		
+		if(3 == $status && !$worker->hasPriv(sprintf('contexts.%s.delete', CerberusContexts::CONTEXT_TICKET)))
+			$this->error(self::ERRNO_ACL, "You do not have permission to delete tickets.");
+
 		if(!empty($status) && in_array($status, [0,1,2,3]))
 			$properties['status_id'] = $status;
 		
@@ -771,6 +778,13 @@ class ChRest_Tickets extends Extension_RestController implements IExtensionRestC
 		if(isset($html_template))
 			$properties['html_template_id'] = $html_template->id;
 		
+		// (Security) Closing or deleting needs the same role privileges as in the web UI
+		if(2 == $status && !$worker->hasPriv('core.ticket.actions.close'))
+			$this->error(self::ERRNO_ACL, "You do not have permission to close tickets.");
+		
+		if(3 == $status && !$worker->hasPriv(sprintf('contexts.%s.delete', CerberusContexts::CONTEXT_TICKET)))
+			$this->error(self::ERRNO_ACL, "You do not have permission to delete tickets.");
+
 		if(in_array($status, [0,1,2,3]))
 			$properties['status_id'] = $status;
 		
