@@ -762,7 +762,19 @@ class DevblocksPlatform extends DevblocksEngine {
 		// Pin the addresses we vetted, as the Guzzle path does, so DNS can't be re-pointed at the
 		// metadata service between our lookup and curl's own. Set on every hop, so each redirect
 		// connects where its own check said. Skipped when proxied, since the proxy resolves.
-		if(!(defined('DEVBLOCKS_HTTP_PROXY') && DEVBLOCKS_HTTP_PROXY) && $vetted['ips']) {
+		if(!(defined('DEVBLOCKS_HTTP_PROXY') && DEVBLOCKS_HTTP_PROXY) && !$vetted['ips']) {
+			// (Security) Nothing of ours to pin, so curl would do its own lookup, which DNS could
+			// answer with an address we never vetted
+			DevblocksPlatform::logError(
+				sprintf('Refused to request %s: %s could not be resolved',
+					$effective_url,
+					$vetted['host']
+				)
+			);
+			
+			return false;
+			
+		} else if(!(defined('DEVBLOCKS_HTTP_PROXY') && DEVBLOCKS_HTTP_PROXY) && $vetted['ips']) {
 			$addresses = array_map(
 				fn($ip) => str_contains($ip, ':') ? sprintf('[%s]', $ip) : $ip,
 				$vetted['ips']

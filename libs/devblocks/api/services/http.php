@@ -364,9 +364,8 @@ class DevblocksHttpEgressFilter {
 			}
 		}
 		
-		// An unresolvable host is NOT refused. Let curl fail on its own: this filter exists to
-		// keep credentials in, not to second-guess DNS, and failing closed on a lookup hiccup
-		// would turn a transient resolver problem into a broken integration.
+		// An unresolvable host isn't refused here, since a proxy may resolve it. Without a proxy, the
+		// request paths refuse it, since there'd be no vetted address to pin curl to.
 		return [
 			'scheme' => $scheme,
 			'host' => $host,
@@ -596,11 +595,17 @@ class _DevblocksHttpService {
 					];
 					
 				} else if(!$is_proxied) {
-					// Host didn't resolve, so there is nothing of ours to pin. Drop any mapping the
-					// caller supplied rather than letting it stand unchecked -- vetUrl() passes an
-					// unresolvable host through, so a caller's entry would be the only thing deciding
-					// where this connects.
-					unset($options['curl'][CURLOPT_RESOLVE]);
+					// (Security) Host didn't resolve, so there is nothing of ours to pin. Refuse rather than
+					// let curl do its own lookup, which DNS could answer with an address we never vetted.
+					return \GuzzleHttp\Promise\Create::rejectionFor(
+						new RequestException(
+							sprintf('Refused to request %s: %s could not be resolved',
+								$request->getUri(),
+								$vetted['host']
+							),
+							$request
+						)
+					);
 				}
 
 				return $handler($request, $options);
