@@ -155,7 +155,11 @@
 	<br>
 	
 	<div style="clear:both;">
+		{if is_array($encrypted_message_ids) && in_array($message_id, $encrypted_message_ids)}
+		<div class="email"><i>This message was encrypted, so its content isn't shown here.</i></div>
+		{else}
 		<div class="email">{$message->getContent()|trim|escape|devblocks_hyperlinks nofilter}</div>
+		{/if}
 	</div>
 	
 	{if isset($attachments.$message_id)}

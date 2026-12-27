@@ -56,10 +56,16 @@ class UmScHistoryController extends Extension_UmScController {
 				);
 			}
 			
-			if(@$prompts['keywords']) {
-				$query .= sprintf('%s ',
-					str_replace(':', '', $prompts['keywords'])
-				);
+			if(is_string($prompts['keywords'] ?? null)) {
+				// Keywords are only text: no filters, groups or escapes
+				$keywords = str_replace([':', '(', ')', '\\'], '', $prompts['keywords']);
+				
+				if(substr_count($keywords, '"') % 2)
+					$keywords = str_replace('"', '', $keywords);
+				
+				// (Security) Never match the decrypted content of encrypted messages
+				if(($keywords = trim($keywords)))
+					$query .= sprintf('messages:(isEncrypted:n %s) ', $keywords);
 			}
 			
 			// View
@@ -113,11 +119,32 @@ class UmScHistoryController extends Extension_UmScController {
 			$messages = DAO_Message::getMessagesByTicket($ticket->id);
 			$messages = array_reverse($messages, true);
 			
+			// (Security) Cerb decrypts encrypted mail for any sender, so the portal never shows its decrypted content
+			$encrypted_message_ids = [];
+			
+			foreach($messages as $message_id => $message) {
+				if(!$message->was_encrypted)
+					continue;
+				
+				$encrypted_message_ids[] = $message_id;
+				
+				$message = clone $message;
+				$message->storage_extension = '';
+				$message->storage_key = '';
+				$message->html_attachment_id = 0;
+				$messages[$message_id] = $message;
+			}
+			
 			$tpl->assign('ticket', $ticket);
 			$tpl->assign('participants', $participants);
 			$tpl->assign('messages', $messages);
+			$tpl->assign('encrypted_message_ids', $encrypted_message_ids);
 			
 			$attachments = DAO_Attachment::getByContextIds(CerberusContexts::CONTEXT_MESSAGE, array_keys($messages), false);
+			
+			foreach($encrypted_message_ids as $message_id)
+				unset($attachments[$message_id]);
+			
 			$tpl->assign('attachments', $attachments);
 			
 			$badge_extensions = DevblocksPlatform::getExtensions('cerberusweb.support_center.message.badge', true);
