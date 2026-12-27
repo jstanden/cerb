@@ -992,6 +992,16 @@ class _DevblocksValidationService {
 	 * @return bool
 	 * @throws Exception_DevblocksValidationError
 	 */
+	private static function _isWholeNumber($value) : bool {
+		if(is_int($value))
+			return true;
+		
+		if(is_float($value))
+			return is_finite($value) && floor($value) == $value;
+		
+		return is_string($value) && 1 === preg_match('/^\s*[+-]?\d+\s*$/', $value);
+	}
+	
 	function validate(DevblocksValidationField $field, &$value, $scope=[]) {
 		$field_name = $field->_name;
 		$field_label = $field->_label;
@@ -1123,6 +1133,11 @@ class _DevblocksValidationService {
 					throw new Exception_DevblocksValidationError(sprintf("'%s' must be a number (%s: %s).", $field_label, gettype($value), json_encode($value)));
 				}
 				
+				// (Security) Whole numbers only, since permission checks and the database would round a decimal differently
+				if(!self::_isWholeNumber($value)) {
+					throw new Exception_DevblocksValidationError(sprintf("'%s' must be a whole number (%s: %s).", $field_label, gettype($value), json_encode($value)));
+				}
+				
 				if($data) {
 					if(isset($data['min']) && $value < $data['min']) {
 						throw new Exception_DevblocksValidationError(sprintf("'%s' must be >= %d (%d)", $field_label, $data['min'], $value));
@@ -1146,7 +1161,7 @@ class _DevblocksValidationService {
 					if(empty($id))
 						$id = 0;
 					
-					if(!is_numeric($id)) {
+					if(!is_numeric($id) || !self::_isWholeNumber($id)) {
 						throw new Exception_DevblocksValidationError(sprintf("Value '%s' must be a number (%s: %s).", $field_label, gettype($id), json_encode($id)));
 					}
 				}
