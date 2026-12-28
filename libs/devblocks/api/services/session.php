@@ -47,6 +47,9 @@ class _DevblocksSessionManager {
 
 			session_name(APP_SESSION_NAME);
 			
+			// (Security) Never adopt a session ID that we didn't issue
+			ini_set('session.use_strict_mode', '1');
+			
 			session_set_cookie_params([
 				'lifetime' => 0,
 				'path' => DEVBLOCKS_WEBPATH,
