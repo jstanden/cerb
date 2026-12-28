@@ -151,8 +151,9 @@ class Controller_Avatars extends DevblocksControllerExtension {
 				
 			} else {
 				// Avatars come from the public web. Any worker can call this, so an internal host
-				// would let them read images off services only this server can reach. curlExec()
-				// pins the addresses vetted here, so DNS can't swap in a private one afterward.
+				// would let them read images off services only this server can reach. curlExec() vets
+				// the host again as public-only and pins the addresses it vetted, so DNS can't swap in
+				// a private one between its check and the connection.
 				if(!($vetted = DevblocksHttpEgressFilter::vetUrl($url, $error)))
 					throw new DevblocksException("Invalid URL.");
 				
@@ -165,7 +166,7 @@ class Controller_Avatars extends DevblocksControllerExtension {
 				}
 				
 				$ch = DevblocksPlatform::curlInit($url);
-				$output = DevblocksPlatform::curlExec($ch);
+				$output = DevblocksPlatform::curlExec($ch, public_only: true);
 				$info = curl_getinfo($ch);
 				unset($ch);
 				
