@@ -195,13 +195,27 @@ class Portal_WebsiteInteractions extends Extension_CommunityPortal {
 						// Add conditional CORS headers
 						$this->_respondWithCORS();
 						
-						// Allow caching, but invalidate from the `X-Cerb-Version` header
-						$ttl_secs = 86400; // 1 day
+						// (Security) The script embeds URLs built from proxy headers, so don't let a shared
+						// cache keep a copy made from a request's own headers
+						if(DevblocksPlatform::hasClientProxyHeaders()) {
+							DevblocksPlatform::services()->http()
+								->setHeader('Cache-Control', 'no-store')
+								->setHeader('Content-Type', 'text/javascript')
+							;
+							
+						} else {
+							// Allow caching, but invalidate from the `X-Cerb-Version` header
+							$ttl_secs = 86400; // 1 day
+							DevblocksPlatform::services()->http()
+								->setHeader('Cache-Control', sprintf('max-age=%d', $ttl_secs))
+								->setHeader('Content-Type', 'text/javascript')
+								->setHeader('Expires', sprintf('%s GMT', gmdate('D, d M Y H:i:s', time() + $ttl_secs)))
+								->setHeader('Pragma', 'cache')
+							;
+						}
+						
 						DevblocksPlatform::services()->http()
-							->setHeader('Cache-Control', sprintf('max-age=%d', $ttl_secs))
-							->setHeader('Content-Type', 'text/javascript')
-							->setHeader('Expires', sprintf('%s GMT', gmdate('D, d M Y H:i:s', time() + $ttl_secs)))
-							->setHeader('Pragma', 'cache')
+							->setHeader('Vary', 'Origin, DevblocksProxyHost, DevblocksProxyBase, DevblocksProxySSL')
 						;
 						
 						$tpl = DevblocksPlatform::services()->templateSandbox();

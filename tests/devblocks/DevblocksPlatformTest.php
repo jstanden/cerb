@@ -1865,4 +1865,36 @@ class DevblocksPlatformTest extends TestCase {
 		// Test that string and array invocation are equivalent
 		$this->assertEquals($as_string_uri, $as_string_slashes);
 	}
+	
+	public function testSanitizeProxyHeaders() {
+		foreach(['support.example.com', 'support.example.com:8443', 'localhost', '[::1]:8080'] as $host)
+			$this->assertTrue(DevblocksPlatform::isValidProxyHost($host), $host);
+		
+		foreach(["a.example';alert(1)//", 'example.com/path', '-bad.example', ''] as $host)
+			$this->assertFalse(DevblocksPlatform::isValidProxyHost($host), $host);
+		
+		foreach(['', '/support', '/support/center/', '/a%20b'] as $base)
+			$this->assertTrue(DevblocksPlatform::isValidProxyBase($base), $base);
+		
+		foreach(["/x'+alert(1)", '//evil.example', '/a<b'] as $base)
+			$this->assertFalse(DevblocksPlatform::isValidProxyBase($base), $base);
+		
+		// An invalid header drops the whole set
+		$_SERVER['HTTP_DEVBLOCKSPROXYHOST'] = 'evil.example"';
+		$_SERVER['HTTP_DEVBLOCKSPROXYBASE'] = '/support';
+		$_SERVER['HTTP_DEVBLOCKSPROXYSSL'] = '1';
+		DevblocksPlatform::sanitizeProxyHeaders();
+		$this->assertTrue(DevblocksPlatform::hasClientProxyHeaders());
+		$this->assertArrayNotHasKey('HTTP_DEVBLOCKSPROXYHOST', $_SERVER);
+		$this->assertArrayNotHasKey('HTTP_DEVBLOCKSPROXYBASE', $_SERVER);
+		
+		$_SERVER['HTTP_DEVBLOCKSPROXYHOST'] = 'support.example.com';
+		$_SERVER['HTTP_DEVBLOCKSPROXYBASE'] = '/support';
+		DevblocksPlatform::sanitizeProxyHeaders();
+		$this->assertEquals('support.example.com', $_SERVER['HTTP_DEVBLOCKSPROXYHOST']);
+		
+		unset($_SERVER['HTTP_DEVBLOCKSPROXYHOST'], $_SERVER['HTTP_DEVBLOCKSPROXYBASE'], $_SERVER['HTTP_DEVBLOCKSPROXYSSL']);
+		DevblocksPlatform::sanitizeProxyHeaders();
+		$this->assertFalse(DevblocksPlatform::hasClientProxyHeaders());
+	}
 }

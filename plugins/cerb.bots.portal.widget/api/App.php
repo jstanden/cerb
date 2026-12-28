@@ -476,9 +476,12 @@ class Portal_ConvoBotWidget extends Extension_CommunityPortal {
 				
 				switch($file) {
 					case 'embed.js':
+						// (Security) The script embeds URLs built from proxy headers, so don't let a shared
+						// cache keep a copy made from a request's own headers
 						DevblocksPlatform::services()->http()
-							->setHeader('Cache-Control', sprintf('max-age=%d', 7200))
+							->setHeader('Cache-Control', DevblocksPlatform::hasClientProxyHeaders() ? 'no-store' : sprintf('max-age=%d', 7200))
 							->setHeader('Content-Type', 'text/javascript')
+							->setHeader('Vary', 'DevblocksProxyHost, DevblocksProxyBase, DevblocksProxySSL')
 						;
 						$tpl = DevblocksPlatform::services()->template();
 						$tpl->display('devblocks:cerb.bots.portal.widget::widget/embed.js');

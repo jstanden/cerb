@@ -4177,6 +4177,10 @@ class DevblocksPlatform extends DevblocksEngine {
 		if(function_exists('mb_regex_encoding'))
 			mb_regex_encoding(LANG_CHARSET_CODE);
 		
+		// (Security) Portal proxy headers are written into URLs, pages and scripts, so only keep them
+		// when they're a plain hostname and path
+		self::sanitizeProxyHeaders();
+		
 		// [JAS] [MDF]: Automatically determine the relative webpath to Devblocks files
 		//$proxyhost = $_SERVER['HTTP_DEVBLOCKSPROXYHOST'] ?? null;
 		$proxybase = $_SERVER['HTTP_DEVBLOCKSPROXYBASE'] ?? null;
@@ -4251,6 +4255,46 @@ class DevblocksPlatform extends DevblocksEngine {
 	
 	static function getHandlerSession() {
 		return self::$handlerSession;
+	}
+	
+	/**
+	 * Drop portal proxy headers (`DevblocksProxyHost`, `DevblocksProxyBase`) that aren't a plain
+	 * hostname (with an optional port) and URL path.
+	 */
+	private static bool $_has_client_proxy_headers = false;
+	
+	/**
+	 * Whether this request arrived with portal proxy headers of its own (from a proxy or a client),
+	 * rather than ones the portal route filled in. Responses built from them shouldn't be cached by URL.
+	 */
+	static function hasClientProxyHeaders() : bool {
+		return self::$_has_client_proxy_headers;
+	}
+	
+	static function sanitizeProxyHeaders() : void {
+		self::$_has_client_proxy_headers = isset($_SERVER['HTTP_DEVBLOCKSPROXYHOST'])
+			|| isset($_SERVER['HTTP_DEVBLOCKSPROXYBASE'])
+			|| isset($_SERVER['HTTP_DEVBLOCKSPROXYSSL']);
+		
+		$host = $_SERVER['HTTP_DEVBLOCKSPROXYHOST'] ?? null;
+		$base = $_SERVER['HTTP_DEVBLOCKSPROXYBASE'] ?? null;
+		
+		if(null !== $host && !self::isValidProxyHost($host))
+			unset($_SERVER['HTTP_DEVBLOCKSPROXYHOST'], $_SERVER['HTTP_DEVBLOCKSPROXYBASE'], $_SERVER['HTTP_DEVBLOCKSPROXYSSL']);
+		
+		if(null !== $base && !self::isValidProxyBase($base))
+			unset($_SERVER['HTTP_DEVBLOCKSPROXYHOST'], $_SERVER['HTTP_DEVBLOCKSPROXYBASE'], $_SERVER['HTTP_DEVBLOCKSPROXYSSL']);
+	}
+	
+	static function isValidProxyHost($host) : bool {
+		return is_string($host)
+			&& 1 === preg_match('/^([A-Za-z0-9](?:[A-Za-z0-9.\-]*[A-Za-z0-9])?|\[[0-9A-Fa-f:.]+\])(:\d{1,5})?$/', $host);
+	}
+	
+	static function isValidProxyBase($base) : bool {
+		return is_string($base)
+			&& 1 === preg_match('#^(/[A-Za-z0-9._~%\-/]*)?$#', $base)
+			&& !str_contains($base, '//');
 	}
 	
 	static function redirect(DevblocksHttpIO $httpIO, $wait_secs=0) : never {
