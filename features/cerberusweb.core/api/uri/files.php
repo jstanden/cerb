@@ -97,9 +97,9 @@ class ChFilesController extends DevblocksControllerExtension {
 		// Set headers
 		DevblocksPlatform::services()->http()
 			->setHeader('Accept-Ranges', $is_rangeable ? 'bytes' : 'none')
-			->setHeader('Cache-Control', 'max-age=604800') // 1 wk // , must-revalidate
-			->setHeader('Expires', gmdate('D, d M Y H:i:s',time()+604800) . ' GMT') // 1 wk
-			->setHeader('Pragma', 'cache')
+			// (Security) Only the worker's own browser may keep a copy, never a shared cache
+			->setHeader('Cache-Control', 'private, max-age=604800') // 1 wk
+			->setHeader('Vary', 'Cookie')
 		;
 		
 		if($is_download) {
