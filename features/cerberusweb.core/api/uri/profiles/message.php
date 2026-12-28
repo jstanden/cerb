@@ -238,6 +238,9 @@ class PageSection_ProfilesMessage extends Extension_PageSection {
 		
 		$tpl->assign('sender', $sender);
 		
+		// (Security) Quote every line of the sender's text (including after a bare CR), so none can run as a command
+		$tpl->assign('quoted_content', DevblocksPlatform::services()->string()->indentWith(trim($message->getContent()), '> '));
+		
 		$tpl->display('devblocks:cerberusweb.core::display/rpc/relay_message.tpl');
 	}
 	
