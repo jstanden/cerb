@@ -710,7 +710,7 @@ class Model_Resource_ContentData {
 		
 		foreach($this->headers as $header) {
 			list($header_name, $header_value) = array_pad(explode(':', $header, 2), 2, '');
-			DevblocksPlatform::services()->http()->setHeader($header_name, ltrim($header_value));
+			DevblocksPlatform::services()->http()->setUntrustedHeader($header_name, ltrim($header_value));
 		}
 		
 		return true;

@@ -798,7 +798,7 @@ class Controller_UI extends DevblocksControllerExtension {
 		
 		if(isset($dict->_http_response_headers) && is_array($dict->_http_response_headers)) {
 			foreach($dict->_http_response_headers as $header_k => $header_v) {
-				DevblocksPlatform::services()->http()->setHeader($header_k, $header_v);
+				DevblocksPlatform::services()->http()->setUntrustedHeader(strval($header_k), strval($header_v));
 			}
 		}
 		

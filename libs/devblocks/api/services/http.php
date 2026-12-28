@@ -838,6 +838,20 @@ class _DevblocksHttpService {
 		}
 	}
 
+	/**
+	 * Set a response header whose name and value come from an automation, behavior or resource. Cookies
+	 * are refused, since a cookie can be scoped to a parent domain and reach other sites under it.
+	 */
+	public function setUntrustedHeader(string $name, string $value) : bool {
+		$name_key = DevblocksPlatform::strLower(trim(DevblocksPlatform::services()->string()->strStripCrlf($name)));
+		
+		if(!$name_key || in_array($name_key, ['set-cookie', 'set-cookie2']))
+			return false;
+		
+		$this->setHeader($name, $value);
+		return true;
+	}
+	
 	public function setHeader(string $name, string $value, $replace=true) : _DevblocksHttpService {
 		header(
 			sprintf("%s: %s",
