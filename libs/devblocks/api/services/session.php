@@ -49,10 +49,16 @@ class _DevblocksSessionManager {
 				array($handler_class, 'read'),
 				array($handler_class, 'write'),
 				array($handler_class, 'destroy'),
-				array($handler_class, 'gc')
+				array($handler_class, 'gc'),
+				null,
+				method_exists($handler_class, 'validateId') ? array($handler_class, 'validateId') : null,
+				method_exists($handler_class, 'updateTimestamp') ? array($handler_class, 'updateTimestamp') : null
 			);
 
 			session_name(APP_SESSION_NAME);
+			
+			// (Security) Never adopt a session ID that we didn't issue
+			ini_set('session.use_strict_mode', '1');
 			
 			session_set_cookie_params([
 				'lifetime' => 0,

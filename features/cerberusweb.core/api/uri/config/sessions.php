@@ -48,7 +48,6 @@ class PageSection_SetupSessions extends Extension_PageSection {
 	}
 	
 	private function _configAction_viewDelete() {
-		$session = DevblocksPlatform::services()->session();
 		$active_worker = CerberusApplication::getActiveWorker();
 		
 		if(!$active_worker || !$active_worker->is_superuser)
@@ -60,7 +59,6 @@ class PageSection_SetupSessions extends Extension_PageSection {
 		$row_ids = DevblocksPlatform::importGPC($_POST['row_id'] ?? null, 'array', []);
 		
 		if(is_array($row_ids))
-		foreach($row_ids as $row_id)
-			$session->clear($row_id);
+			Cerb_DevblocksSessionHandler::destroyByIds($row_ids);
 	}
 }

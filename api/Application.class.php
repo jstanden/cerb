@@ -3636,11 +3636,46 @@ class Cerb_DevblocksSessionHandler implements IDevblocksHandler_Session {
 		if(!self::isReady())
 			return false;
 		
-		if(40 == strlen($id)) {
-			$db->ExecuteMaster(sprintf("DELETE FROM devblocks_session WHERE session_id = %s", $db->qstr($id)));
-		} else {
-			$db->ExecuteMaster(sprintf("DELETE FROM devblocks_session WHERE session_token = %s", $db->qstr($id)));
-		}
+		// (Security) Always by the cookie value, so rotating a session at login removes the old one
+		$db->ExecuteMaster(sprintf("DELETE FROM devblocks_session WHERE session_token = %s", $db->qstr($id)));
+		return true;
+	}
+	
+	/**
+	 * Strict session mode: only use a session ID that we issued and still have.
+	 */
+	static function validateId($id) {
+		$db = DevblocksPlatform::services()->database();
+		
+		if(!self::isReady())
+			return false;
+		
+		return (bool) $db->GetOneMaster(sprintf("SELECT 1 FROM devblocks_session WHERE session_token = %s", $db->qstr($id)));
+	}
+	
+	static function updateTimestamp($id, $data) {
+		// read() already records activity on the session
+		return true;
+	}
+	
+	/**
+	 * Delete sessions by their row ID (e.g. from Setup > Sessions), never the cookie value.
+	 */
+	static function destroyByIds(array $ids) : bool {
+		$db = DevblocksPlatform::services()->database();
+		
+		if(!self::isReady())
+			return false;
+		
+		$ids = array_filter($ids, fn($id) => is_string($id) && 40 == strlen($id) && ctype_xdigit($id));
+		
+		if(!$ids)
+			return true;
+		
+		$db->ExecuteMaster(sprintf("DELETE FROM devblocks_session WHERE session_id IN (%s)",
+			implode(',', array_map(fn($id) => $db->qstr($id), $ids))
+		));
+		
 		return true;
 	}
 
