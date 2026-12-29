@@ -140,4 +140,12 @@ class DevblocksTemplateBuilderTest extends TestCase {
 		$this->assertFalse($this->build('{% filter upper %}hi{% endfilter %}', []));
 		$this->assertEquals('HI', $this->build('{% apply upper %}hi{% endapply %}', []));
 	}
+	
+	function testConstantTestNotAllowed() {
+		$tpl_builder = DevblocksPlatform::services()->templateBuilder();
+		
+		$this->assertFalse($tpl_builder->build("{{ 'x' is constant('PHP_EOL') ? 'y' : 'n' }}", []));
+		$this->assertEquals('n', $tpl_builder->build("{{ 'x' is empty ? 'y' : 'n' }}", []));
+	}
 }
+

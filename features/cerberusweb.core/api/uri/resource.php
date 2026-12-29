@@ -28,7 +28,11 @@ class Controller_Resource extends DevblocksControllerExtension {
 		
 		try {
 			$file = implode(DIRECTORY_SEPARATOR, $path); // combine path
-			$dir = realpath($plugin->getStoragePath() . DIRECTORY_SEPARATOR . 'resources') . DIRECTORY_SEPARATOR;
+			// A plugin without a resources folder has no resources
+			if(false === ($dir = realpath($plugin->getStoragePath() . DIRECTORY_SEPARATOR . 'resources')))
+				DevblocksPlatform::dieWithHttpError(null, 404);
+			
+			$dir .= DIRECTORY_SEPARATOR;
 			
 			if(!is_dir($dir))
 				DevblocksPlatform::dieWithHttpError(null, 403); // basedir security

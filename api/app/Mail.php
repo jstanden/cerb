@@ -1327,7 +1327,8 @@ class CerberusMail {
 		$sender_name = $sender->getName();
 		
 		$url_writer = DevblocksPlatform::services()->url();
-		$ticket_url = $url_writer->write(sprintf('c=profiles&w=ticket&mask=%s', $ticket->mask), true);
+		// The helpdesk's own URL, never one from a portal request's proxy headers
+		$ticket_url = $url_writer->writeNoProxy(sprintf('c=profiles&w=ticket&mask=%s', $ticket->mask), true);
 
 		if($relay_spoof_from) {
 			$replyto = $group->getReplyTo($ticket->bucket_id);

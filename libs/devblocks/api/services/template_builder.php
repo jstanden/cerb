@@ -76,8 +76,12 @@ class _DevblocksTwigSecurityPolicy implements SecurityPolicyInterface {
 		return $this->allowedFunctions;
 	}
 
-	// Twig 3.28+ also passes the tests used by a template. Tests (e.g. `is record type`) aren't allow-listed.
+	// Twig 3.28+ also passes the tests used by a template. Tests (e.g. `is record type`) aren't allow-listed,
+	// except `constant`, which compares to a PHP constant like the excluded constant() function.
 	public function checkSecurity($tags, $filters, $functions, array $tests = []): void {
+		if(\in_array('constant', $tests))
+			throw new \Twig\Sandbox\SecurityError('Test "constant" is not allowed.');
+		
 		foreach ($tags as $tag) {
 			if (!\in_array($tag, $this->allowedTags)) {
 				throw new SecurityNotAllowedTagError(sprintf('Tag "%s" is not allowed.', $tag), $tag);

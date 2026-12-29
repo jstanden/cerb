@@ -181,6 +181,21 @@ class UmScKbController extends Extension_UmScController {
 				$tpl->assign('root_id', $root);
 				
 				$categories = DAO_KbCategory::getAll();
+				
+				// (Security) Only topics under the portal's published top-level topics
+				if($root) {
+					$top_id = $root;
+					$depth = 0;
+					
+					while(($top_category = ($categories[$top_id] ?? null)) && $top_category->parent_id && $depth++ < 100)
+						$top_id = $top_category->parent_id;
+					
+					if(!isset($categories[$root]) || !isset($kb_roots[$top_id]))
+						$root = 0;
+					
+					$tpl->assign('root_id', $root);
+				}
+				
 				$tpl->assign('categories', $categories);
 				
 				$tree_map = DAO_KbCategory::getTreeMap(0);
