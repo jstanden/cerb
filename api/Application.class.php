@@ -3683,6 +3683,7 @@ class CerberusSettingsDefaults {
 
 class Cerb_DevblocksSessionHandler implements IDevblocksHandler_Session, SessionUpdateTimestampHandlerInterface {
 	private string $_data = '';
+	private ?string $_read_token = null;
 
 	static function getStatelessUris() : array {
 		// No cookie for resources or icons
@@ -3735,6 +3736,7 @@ class Cerb_DevblocksSessionHandler implements IDevblocksHandler_Session, Session
 			}
 
 			$this->_data = $session['session_data'];
+			$this->_read_token = $id;
 			return $this->_data;
 		}
 
@@ -3774,6 +3776,11 @@ class Cerb_DevblocksSessionHandler implements IDevblocksHandler_Session, Session
 		$db->ExecuteMaster($sql, _DevblocksDatabaseManager::OPT_NO_READ_AFTER_WRITE);
 
 		if(0==$db->Affected_Rows()) {
+			// (Security) A session that existed when this request read it was deleted since (e.g. signed
+			// out, ended by an admin or a password reset), so don't create it again
+			if($this->_read_token === $id)
+				return true;
+			
 			// Insert
 			$sql = sprintf("INSERT IGNORE INTO devblocks_session (session_id, session_token, created, updated, user_id, user_ip, user_agent, session_data) ".
 				"VALUES (%s, %s, %d, %d, %d, %s, %s, %s)",
@@ -4299,8 +4306,25 @@ class CerbLoginWorkerAuthState {
 		return $this;
 	}
 	
+	/**
+	 * (Security) Give the browser a new session ID whenever a sign-in step succeeds, so a session ID
+	 * that someone else knew (or planted) before that step can't share the result.
+	 */
+	private function _rotateSessionId() : void {
+		static $is_rotated = false;
+		
+		if($is_rotated || PHP_SESSION_ACTIVE != session_status() || headers_sent())
+			return;
+		
+		if(session_regenerate_id(true))
+			$is_rotated = true;
+	}
+	
 	function setIsPasswordAuthenticated($bool) {
 		$this->is_password_authenticated = boolval($bool);
+		
+		if($this->is_password_authenticated)
+			$this->_rotateSessionId();
 
 		// Require MFA as soon as a password is accepted, rather than relying on a later step in the login flow
 		if(
@@ -4319,6 +4343,10 @@ class CerbLoginWorkerAuthState {
 	
 	function setIsMfaAuthenticated($bool) {
 		$this->is_mfa_authenticated = boolval($bool);
+		
+		if($this->is_mfa_authenticated)
+			$this->_rotateSessionId();
+		
 		return $this;
 	}
 	
@@ -4339,6 +4367,10 @@ class CerbLoginWorkerAuthState {
 	
 	function setIsSSOAuthenticated($bool) {
 		$this->is_sso_authenticated = boolval($bool);
+		
+		if($this->is_sso_authenticated)
+			$this->_rotateSessionId();
+		
 		return $this;
 	}
 	
@@ -4349,6 +4381,11 @@ class CerbLoginWorkerAuthState {
 	
 	function setParam($key, $value) {
 		$this->params[$key] = $value;
+		
+		// Account recovery steps
+		if(in_array($key, ['recover.code.given', 'recover.verified']) && $value)
+			$this->_rotateSessionId();
+		
 		return $this;
 	}
 	
