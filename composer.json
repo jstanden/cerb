@@ -45,16 +45,16 @@
 		"ext-simplexml": "*",
 		"ext-yaml": "*",
 		"ext-zip": "*",
-		"smarty/smarty" : "v4.5.7",
-		"symfony/mailer": "v7.4.24",
+		"smarty/smarty" : "v4.6.5",
+		"symfony/mailer": "v7.4.27",
 		"lcobucci/jwt": "4.3.0",
 		"dragonmantank/cron-expression": "2.3.1",
 		"onelogin/php-saml" : "4.6.0",
 		"defuse/php-encryption" : "v2.4.0",
 		"league/oauth2-server": "8.5.5",
 		"league/oauth2-client": "2.9.0",
-		"guzzlehttp/guzzle": "7.15.3",
-		"phpseclib/phpseclib": "3.0.58",
+		"guzzlehttp/guzzle": "7.19.2",
+		"phpseclib/phpseclib": "3.0.60",
 		"tijsverkoyen/css-to-inline-styles": "2.2.6",
 		"ezyang/htmlpurifier": "v4.19.0",
 		"donatj/phpuseragentparser": "v1.11.0",
@@ -64,7 +64,7 @@
 		"ramsey/uuid": "4.9.2",
 		"enshrined/svg-sanitize": "1.1.1",
 		"sebastian/diff": "4.0.6",
-		"league/commonmark": "2.10.6"
+		"league/commonmark": "2.12.1"
 	},
 	"require-dev" : {
 		"phpunit/phpunit": "9.6.34"
