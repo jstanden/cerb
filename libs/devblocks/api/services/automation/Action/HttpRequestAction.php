@@ -16,6 +16,29 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\UriInterface;
 
 class HttpRequestAction extends AbstractAction {
+	/**
+	 * (Security) Reduce every URL in an error message to its scheme and host. After a connected
+	 * account signs a request, its URL may hold a credential in the query string or path.
+	 */
+	static function redactErrorUrls(?string $error) : string {
+		return preg_replace_callback(
+			'#\b([a-z][a-z0-9+.\-]*)://[^\s\'"<>]+#i',
+			function($match) {
+				$parts = parse_url($match[0]);
+				
+				if(!is_array($parts) || !($parts['host'] ?? null))
+					return $match[1] . '://[redacted]';
+				
+				return sprintf('%s://%s%s',
+					DevblocksPlatform::strLower($parts['scheme'] ?? $match[1]),
+					$parts['host'],
+					($parts['port'] ?? null) ? (':' . intval($parts['port'])) : ''
+				);
+			},
+			strval($error)
+		) ?? '';
+	}
+	
 	const ID = 'http.request';
 	
 	function activate(Model_Automation $automation, DevblocksDictionaryDelegate $dict, array &$node_memory, ?string &$error=null) : string|false {
@@ -212,7 +235,7 @@ class HttpRequestAction extends AbstractAction {
 								throw new Exception_DevblocksAutomationError(sprintf(
 									"The automation policy does not allow this command (%s) to follow a redirect to %s",
 									self::ID,
-									strval($redirect_uri)
+									self::redactErrorUrls(strval($redirect_uri))
 								));
 							}
 						},
@@ -260,6 +283,8 @@ class HttpRequestAction extends AbstractAction {
 				$response = $http->sendRequest($request, $request_options, $error, $error_response);
 				
 				if (false === $response) {
+					$error = self::redactErrorUrls($error);
+					
 					if (null != ($event_error = $this->node->getChildBySuffix(':on_error'))) {
 						$error_dict = [];
 						

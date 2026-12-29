@@ -631,12 +631,15 @@ class Portal_WebsiteInteractions extends Extension_CommunityPortal {
 				}
 				
 				if(false === ($automation_results = $automator->executeScript($automation, $initial_state, $error))) {
+					// (Security) Visitors only see a generic message; the details may include secrets
+					error_log(sprintf('Website interaction error (%s): %s', $automation->name, $error));
+					
 					$initial_state['__exit'] = 'await';
 					$initial_state['__return'] = [
 						'form' => [
 							'elements' => [
 								'say/__validation' => [
-									'content' => $error,
+									'content' => 'An unexpected error occurred.',
 									'style' => 'error',
 								],
 							],

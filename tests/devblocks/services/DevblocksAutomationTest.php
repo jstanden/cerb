@@ -327,4 +327,22 @@ EOD;
 		// Default-deny with no rules at all
 		$this->assertFalse($this->_isCommandAllowed('', 'http.request'));
 	}
+	
+	function testHttpRequestErrorUrlsAreRedacted() {
+		$redact = [\Cerb\AutomationBuilder\Action\HttpRequestAction::class, 'redactErrorUrls'];
+		
+		$this->assertEquals(
+			'cURL error 7: Failed to connect to api.example.com port 443 for https://api.example.com',
+			$redact('cURL error 7: Failed to connect to api.example.com port 443 for https://api.example.com/orders?access_key=s3cr3t')
+		);
+		
+		$this->assertEquals(
+			'Redirect to http://example.com:8080 refused',
+			$redact('Redirect to HTTP://user:pass@example.com:8080/bot123:ABC/send refused')
+		);
+		
+		$this->assertEquals('No URL here', $redact('No URL here'));
+		$this->assertEquals('', $redact(null));
+	}
 }
+
