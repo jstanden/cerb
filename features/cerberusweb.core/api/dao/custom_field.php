@@ -111,9 +111,7 @@ class DAO_CustomField extends Cerb_ORMHelper {
 				$aliases = Extension_DevblocksContext::getAliasesForContext($context_ext->manifest);
 				$alias = $aliases['singular'] ?: $aliases['uri'];
 				
-				$fields = $context_ext->getKeyMeta(false);
-				
-				if(array_key_exists(DevblocksPlatform::strLower($value), $fields)) {
+				if(DAO_CustomField::isUriReservedForContext($context_ext, strval($value))) {
 					$error = sprintf("A field on %s records already exists for URI `%s`.", $alias, $value);
 					return false;
 				}
@@ -216,11 +214,51 @@ class DAO_CustomField extends Cerb_ORMHelper {
 		self::clearCache();
 	}
 	
+	/**
+	 * Whether a custom field URI would share keys with a record type's own fields, e.g. `bot` on
+	 * behaviors (`bot_id`, `bot__context`, `bot_owner_*`). As placeholders, its values would replace them.
+	 */
+	static public function isUriReservedForContext(Extension_DevblocksContext $context_ext, string $uri) : bool {
+		$uri = DevblocksPlatform::strLower(trim($uri));
+		
+		if(!strlen($uri))
+			return false;
+		
+		foreach(array_keys($context_ext->getKeyMeta(false)) as $key) {
+			$key = DevblocksPlatform::strLower($key);
+			
+			if($key == $uri || str_starts_with($key, $uri . '_'))
+				return true;
+			
+			// A linked record's keys (e.g. `bot_id` loads `bot_owner_*`)
+			if(str_ends_with($key, '_id') && strlen($key) > 3) {
+				$prefix = substr($key, 0, -3);
+				
+				if($uri == $prefix || str_starts_with($uri, $prefix . '_'))
+					return true;
+			}
+		}
+		
+		return false;
+	}
+	
 	static public function onBeforeUpdateByActor($actor, &$fields, $id=null, &$error=null) {
 		$context = CerberusContexts::CONTEXT_CUSTOM_FIELD;
 		
 		if(!self::_onBeforeUpdateByActorCheckContextPrivs($actor, $context, $id, $error))
 			return false;
+		
+		// (Security) A field's record type can't change after it's created (e.g. by a merge), since its
+		// URI was only checked against the original record type's keys
+		if(
+			$id
+			&& array_key_exists(self::CONTEXT, $fields)
+			&& ($field = DAO_CustomField::get($id))
+			&& $fields[self::CONTEXT] != $field->context
+		) {
+			$error = "A custom field's record type can't be changed.";
+			return false;
+		}
 		
 		$custom_fieldset_id = $fields[self::CUSTOM_FIELDSET_ID] ?? 0;
 		
