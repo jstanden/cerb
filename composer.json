@@ -49,7 +49,7 @@
 		"symfony/mailer": "v7.4.24",
 		"lcobucci/jwt": "4.3.0",
 		"dragonmantank/cron-expression": "2.3.1",
-		"onelogin/php-saml" : "3.8.1",
+		"onelogin/php-saml" : "4.6.0",
 		"defuse/php-encryption" : "v2.4.0",
 		"league/oauth2-server": "8.5.5",
 		"league/oauth2-client": "2.9.0",
