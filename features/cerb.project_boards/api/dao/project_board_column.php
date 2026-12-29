@@ -675,8 +675,24 @@ class Model_ProjectBoardColumn extends DevblocksRecordModel {
 			$initial_state,
 			$error,
 			null,
-			function(Model_TriggerEvent $behavior, array $handler) use ($context, $context_id) {
-				$event_ext = $behavior->getEvent();
+			function(Model_TriggerEvent $behavior, array $handler) use ($context, $context_id, $active_worker) {
+				// (ACL) Only enabled behaviors the worker (or else the board's owner) can start
+				if($behavior->isDisabled())
+					return null;
+				
+				if($active_worker) {
+					$actor = $active_worker;
+				} else if(($board = $this->getProjectBoard())) {
+					$actor = [$board->owner_context, $board->owner_context_id];
+				} else {
+					return null;
+				}
+				
+				if(!array_key_exists($behavior->id, DAO_TriggerEvent::getReadableByActor($actor, $behavior->event_point)))
+					return null;
+				
+				if(!($event_ext = $behavior->getEvent()))
+					return null;
 				
 				// Only run events for this context
 				if (@$event_ext->manifest->params['macro_context'] != $context)
