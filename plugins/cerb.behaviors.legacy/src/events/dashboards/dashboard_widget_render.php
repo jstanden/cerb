@@ -19,23 +19,16 @@ class Event_DashboardWidgetRender extends Extension_DevblocksEvent {
 	const ID = 'event.dashboard.widget.render';
 	
 	/**
-	 * (ACL) Only admin bots, or a worker's own bot in that worker's session, render HTML as-is.
-	 * Other bots' HTML is sanitized (no scripts, form controls or outside images).
+	 * (ACL) Only admin bots, or a worker's own bot in that worker's own session (not while someone
+	 * is impersonating them), render HTML as-is. Other bots' HTML is sanitized (no scripts, form
+	 * controls or outside images).
 	 */
 	static function sanitizeRenderHtml($html, Model_TriggerEvent $behavior) : string {
 		$html = strval($html);
 		
-		if(($bot = $behavior->getBot())) {
-			if(CerberusContexts::isActorAnAdmin($bot))
-				return $html;
-			
-			if(
-				CerberusContexts::CONTEXT_WORKER == $bot->owner_context
-				&& ($active_worker = CerberusApplication::getActiveWorker())
-				&& $active_worker->id == $bot->owner_context_id
-			)
-				return $html;
-		}
+		if(self::_canRunScriptForActiveWorker($behavior))
+			return $html;
+		
 		
 		return DevblocksPlatform::purifyHTML($html, false, true, [new Cerb_HTMLPurifier_URIFilter_Email(false)]);
 	}

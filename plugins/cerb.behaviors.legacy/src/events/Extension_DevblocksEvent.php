@@ -205,7 +205,8 @@ abstract class Extension_DevblocksEvent extends DevblocksExtension {
 	
 	/**
 	 * Whether a behavior may run browser scripts in the active worker's session: only bots with
-	 * administrator authority, or a worker's own bot in that worker's session.
+	 * administrator authority, or a worker's own bot in that worker's own session (not while someone
+	 * is impersonating them).
 	 *
 	 * @internal
 	 */
@@ -219,6 +220,7 @@ abstract class Extension_DevblocksEvent extends DevblocksExtension {
 		return CerberusContexts::CONTEXT_WORKER == $bot->owner_context
 			&& ($active_worker = CerberusApplication::getActiveWorker())
 			&& $active_worker->id == $bot->owner_context_id
+			&& !(CerberusApplication::getVisit()?->isImposter())
 			;
 	}
 	
