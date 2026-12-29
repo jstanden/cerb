@@ -1061,6 +1061,22 @@ class CerberusMail {
 		return preg_replace('/(^|[\r\n])#/', '$1 #', $text);
 	}
 	
+	/**
+	 * (Security) Render a worker's message template so only lines the worker wrote can start with `#`
+	 * (#commands, ## comments). Text from placeholders (e.g. a sender's message) is escaped.
+	 */
+	static function buildTemplateKeepingHashCommands(string $template, callable $build) : string|false {
+		$marker = '__cerbhash' . bin2hex(random_bytes(8)) . '__';
+		
+		// Not a Twig comment's closing `#}`
+		$template = preg_replace('/(^|[\r\n])#(?!\})/', '$1' . $marker, $template);
+		
+		if(false === ($output = $build($template)))
+			return false;
+		
+		return str_replace($marker, '#', self::escapeHashCommands(strval($output)));
+	}
+	
 	static function parseReplyHashCommands(Model_worker $worker, array &$message_properties, array &$commands) {
 		$lines_in = DevblocksPlatform::parseCrlfString($message_properties['content'], true, false);
 		$lines_out = [];

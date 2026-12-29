@@ -4964,7 +4964,7 @@ class DevblocksEventHelper {
 		$tpl_builder = DevblocksPlatform::services()->templateBuilder();
 		
 		$subject = $tpl_builder->build($params['subject'], $dict);
-		$content = $tpl_builder->build($params['content'], $dict);
+		$content = CerberusMail::buildTemplateKeepingHashCommands(strval($params['content'] ?? ''), fn($template) => $tpl_builder->build($template, $dict));
 		
 		$to_list = self::_getActionRelayEmailListTo($params, $dict, $context, $context_id, $owner_id);
 		
@@ -5057,7 +5057,7 @@ class DevblocksEventHelper {
 				
 				$properties['headers']['X-CerberusRedirect'] = '1';
 	
-				$content = $tpl_builder->build($params['content'], $dict);
+				$content = CerberusMail::buildTemplateKeepingHashCommands(strval($params['content'] ?? ''), fn($template) => $tpl_builder->build($template, $dict));
 			
 				$properties['content'] = $content;
 				

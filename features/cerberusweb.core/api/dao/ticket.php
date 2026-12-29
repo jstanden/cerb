@@ -1337,7 +1337,10 @@ class DAO_Ticket extends Cerb_ORMHelper {
 						'bucket_id' => $dict->bucket_id,
 						'to' => $dict->requester_emails,
 						'subject' => $dict->subject,
-						'content' => $tpl_builder->build($message_properties['content'], $dict),
+						'content' => CerberusMail::buildTemplateKeepingHashCommands(
+							strval($message_properties['content']),
+							fn($template) => $tpl_builder->build($template, $dict)
+						),
 						'worker_id' => $message_properties['worker_id'],
 					);
 					

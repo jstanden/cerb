@@ -4244,7 +4244,10 @@ abstract class C4_AbstractView {
 						
 						// Templates
 						$subject = $tpl_builder->build($message_properties['subject'], $dict);
-						$body = $tpl_builder->build($message_properties['content'], $dict);
+						$body = CerberusMail::buildTemplateKeepingHashCommands(
+							strval($message_properties['content']),
+							fn($template) => $tpl_builder->build($template, $dict)
+						);
 						
 						$json_params = array(
 							'to' => $dict->broadcast_email__label,

@@ -171,4 +171,19 @@ class CerberusMailTest extends TestCase {
 		
 		$this->assertEquals('No commands', CerberusMail::escapeHashCommands('No commands'));
 	}
+	
+	public function testBuildTemplateKeepingHashCommands() {
+		$tpl_builder = DevblocksPlatform::services()->templateBuilder();
+		$dict = DevblocksDictionaryDelegate::instance(['content' => "Hello\n#close\n#comment outside"]);
+		
+		// The worker's own #commands and ## comments stay; placeholder text is escaped
+		$this->assertEquals(
+			"#unwatch\n## Note\nHello\n #close\n #comment outside\n#comment ok",
+			CerberusMail::buildTemplateKeepingHashCommands(
+				"#unwatch\n## Note\n{{content}}\n#comment {# hidden #}ok",
+				fn($template) => $tpl_builder->build($template, $dict)
+			)
+		);
+	}
 }
+
