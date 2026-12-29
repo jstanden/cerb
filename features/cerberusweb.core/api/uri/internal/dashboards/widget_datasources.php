@@ -832,7 +832,7 @@ class WorkspaceWidgetDatasource_URL extends Extension_WorkspaceWidgetDatasource 
 		
 		} else if(true || null === ($data = $cache->load($cache_key))) {
 			$ch = DevblocksPlatform::curlInit($url);
-			$raw_data = DevblocksPlatform::curlExec($ch);
+			$raw_data = DevblocksPlatform::curlExec($ch, public_only: true);
 			$info = curl_getinfo($ch);
 			
 			//$status = $info['http_code'] ?? null;
