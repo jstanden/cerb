@@ -4,6 +4,10 @@ class ChRest_Records extends Extension_RestController {
 		@$alias = array_shift($stack);
 		@$action = array_shift($stack);
 		
+		// (Security) No extra path segments (e.g. an API key's allowed paths only match the full path)
+		if($stack)
+			$this->error(self::ERRNO_NOT_FOUND);
+		
 		switch($action) {
 			case 'search':
 				if(!($context = $this->_getContextByAliasOrId($alias)))
@@ -28,6 +32,10 @@ class ChRest_Records extends Extension_RestController {
 		@$alias = array_shift($stack);
 		@$action = array_shift($stack);
 		
+		// (Security) No extra path segments (e.g. an API key's allowed paths only match the full path)
+		if($stack)
+			$this->error(self::ERRNO_NOT_FOUND);
+		
 		switch($action) {
 			case 'upsert':
 				if(!($context = $this->_getContextByAliasOrId($alias)))
@@ -43,6 +51,10 @@ class ChRest_Records extends Extension_RestController {
 	function putAction($stack) {
 		@$alias = array_shift($stack);
 		@$action = array_shift($stack);
+		
+		// (Security) No extra path segments (e.g. an API key's allowed paths only match the full path)
+		if($stack)
+			$this->error(self::ERRNO_NOT_FOUND);
 		
 		switch($action) {
 			default:
@@ -61,6 +73,10 @@ class ChRest_Records extends Extension_RestController {
 		@$alias = array_shift($stack);
 		@$action = array_shift($stack);
 		
+		// (Security) No extra path segments (e.g. an API key's allowed paths only match the full path)
+		if($stack)
+			$this->error(self::ERRNO_NOT_FOUND);
+		
 		switch($action) {
 			case 'create':
 				if(!($context = $this->_getContextByAliasOrId($alias)))
@@ -76,6 +92,10 @@ class ChRest_Records extends Extension_RestController {
 	function deleteAction($stack) {
 		@$alias = array_shift($stack);
 		@$action = array_shift($stack);
+		
+		// (Security) No extra path segments (e.g. an API key's allowed paths only match the full path)
+		if($stack)
+			$this->error(self::ERRNO_NOT_FOUND);
 		
 		switch($action) {
 			default:

@@ -180,7 +180,7 @@ class Ch_RestFrontController implements DevblocksHttpRequestHandler {
 		$permitted = false;
 		
 		foreach($allowed_paths as $allowed_path) {
-			$pattern = DevblocksPlatform::strToRegExp($allowed_path);
+			$pattern = self::allowedPathToRegExp(strval($allowed_path));
 			if(preg_match($pattern, $requested_path)) {
 				$permitted = true;
 				break;
@@ -193,6 +193,21 @@ class Ch_RestFrontController implements DevblocksHttpRequestHandler {
 		}
 		
 		return $worker;
+	}
+	
+	/**
+	 * (Security) An API key's allowed path as a regular expression. A `*` at the end matches the rest of
+	 * the path; any other `*` only matches within one path segment (e.g. a record type in a search path).
+	 */
+	static function allowedPathToRegExp(string $allowed_path) : string {
+		$is_trailing_wildcard = str_ends_with($allowed_path, '*');
+		
+		if($is_trailing_wildcard)
+			$allowed_path = substr($allowed_path, 0, -1);
+		
+		$pattern = str_replace('\\*', '[^/]*', preg_quote($allowed_path, '#'));
+		
+		return '#^' . $pattern . ($is_trailing_wildcard ? '.*' : '') . '$#i';
 	}
 	
 	private function _getAuthorizedWorkerByOAuth2Token(DevblocksHttpRequest $request, &$error=null) {

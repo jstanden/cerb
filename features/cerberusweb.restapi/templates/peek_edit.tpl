@@ -59,7 +59,7 @@
 		<div class="cerb-ui-form--field">
 			<label class="cerb-ui-form--label">Allowed Endpoints</label>
 			<textarea rows="8" name="params[allowed_paths]" spellcheck="false">{if empty($model)}*{elseif is_array($model->params.allowed_paths)}{implode("\n", $model->params.allowed_paths)}{/if}</textarea>
-			<div class="cerb-ui-form--help">(one per line; use * for wildcards; e.g. tasks/*)</div>
+			<div class="cerb-ui-form--help">(one per line; a * at the end matches the rest of the path, and any other * matches within one part of the path; e.g. tasks/* or records/*/search.json)</div>
 		</div>
 
 		{if !empty($custom_fields)}
