@@ -16,4 +16,38 @@ class CerbQuickSearchLexerTest extends TestCase {
 		$query = $this->_roundTrip('id:["x\\" id:1",3]');
 		$this->assertEquals($query, $this->_roundTrip('id:' . $query));
 	}
+	
+	private function _textValues(array $tokens) : array {
+		$values = [];
+		
+		foreach($tokens as $token) {
+			if('T_TEXT' == $token->type)
+				$values[] = $token->value;
+			
+			if($token->children)
+				$values = array_merge($values, $this->_textValues($token->children));
+		}
+		
+		return $values;
+	}
+	
+	function testTypedMarkersAreOnlyText() {
+		// A typed lexer marker can't close a group early: everything stays inside the one group
+		$fields = CerbQuickSearchLexer::getFieldsFromQuery('messages:(isNotSent:n <$PC> secret)');
+		$this->assertCount(1, $fields);
+		$this->assertEquals('messages', $fields[0]->key);
+		$this->assertCount(1, $fields[0]->tokens);
+		$this->assertEquals('T_GROUP', $fields[0]->tokens[0]->type);
+		$this->assertEquals(['n', '<$PC>', 'secret'], $this->_textValues($fields[0]->tokens));
+		
+		// Nor survive a rebuild and second parse as a marker
+		$query = 'messages:' . $this->_roundTrip('messages:(isNotSent:n <$PC> <$Q:0> secret)');
+		$fields = CerbQuickSearchLexer::getFieldsFromQuery($query);
+		$this->assertCount(1, $fields);
+		$this->assertCount(1, $fields[0]->tokens);
+		$this->assertEquals(['n', '<$PC>', '<$Q:0>', 'secret'], $this->_textValues($fields[0]->tokens));
+		
+		// Quoted text keeps its literal markers
+		$this->assertEquals('"a <$PO> b"', $this->_roundTrip('content:"a <$PO> b"'));
+	}
 }
