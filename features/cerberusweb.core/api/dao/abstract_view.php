@@ -4060,6 +4060,9 @@ class CerbQuickSearchLexer {
 		$quotes = [];
 		$start = 0;
 		
+		// (Security) Literal `<$` in the query can never be read back as a lexer marker (e.g. `<$PC>`)
+		$query = str_replace('<$', '<$LIT>', strval($query));
+		
 		// Tokenize escaped quotes
 		$query = str_replace('\\"', '<$ESQ>', $query);
 		
@@ -4149,7 +4152,7 @@ class CerbQuickSearchLexer {
 						$idx = intval(substr($match,4));
 						$token_type = 'T_QUOTED_TEXT';
 						// Translate escaped quote tokens
-						$token_value = str_replace('<$ESQ>', '"', $quotes[$idx]);
+						$token_value = str_replace(['<$ESQ>', '<$LIT>'], ['"', '<$'], $quotes[$idx]);
 						
 					} else {
 						switch($match) {
@@ -4188,6 +4191,9 @@ class CerbQuickSearchLexer {
 							case '<$NOT>':
 								$token_type = 'T_NOT';
 								$token_value = null;
+								break;
+							default:
+								$token_value = str_replace('<$LIT>', '<$', $token_value);
 								break;
 						}
 					}

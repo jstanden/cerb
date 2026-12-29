@@ -60,8 +60,9 @@ class UmScHistoryController extends Extension_UmScController {
 			}
 			
 			if(is_string($prompts['keywords'] ?? null)) {
-				// Keywords are only text: no filters, groups or escapes
-				$keywords = str_replace([':', '(', ')', '\\'], '', $prompts['keywords']);
+				// Keywords are only text: no filters, groups, lists, negation, placeholders, escapes or operators
+				$keywords = str_replace([':', '(', ')', '[', ']', '{', '}', '<', '>', '!', '\\'], '', $prompts['keywords']);
+				$keywords = preg_replace_callback('#\b(AND|OR)\b#', fn($m) => DevblocksPlatform::strLower($m[1]), $keywords);
 				
 				if(substr_count($keywords, '"') % 2)
 					$keywords = str_replace('"', '', $keywords);
