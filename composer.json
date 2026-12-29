@@ -55,7 +55,7 @@
 		"ramsey/uuid": "4.9.4",
 		"enshrined/svg-sanitize": "1.1.1",
 		"sebastian/diff": "7.0.1",
-		"league/commonmark": "2.11.1"
+		"league/commonmark": "2.12.1"
 	},
 	"require-dev" : {
 		"phpunit/phpunit": "12.5.42"
