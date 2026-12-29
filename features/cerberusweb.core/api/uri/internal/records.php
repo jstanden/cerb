@@ -807,7 +807,7 @@ class PageSection_InternalRecords extends Extension_PageSection {
 			if(!($context_ext = Extension_DevblocksContext::get($context)))
 				throw new Exception_DevblocksValidationError("Invalid record type.");
 			
-			if(!$active_worker->hasPriv(sprintf('contexts.%s.merge', $context_ext->id)))
+			if(!array_key_exists('merge', $context_ext->manifest->params['acl'][0] ?? []) || !$active_worker->hasPriv(sprintf('contexts.%s.merge', $context_ext->id)))
 				throw new Exception_DevblocksValidationError("You do not have permission to merge these records.");
 			
 			if($ids) {
@@ -872,7 +872,7 @@ class PageSection_InternalRecords extends Extension_PageSection {
 			if(!($context_ext = Extension_DevblocksContext::get($context)))
 				throw new Exception_DevblocksValidationError("Invalid record type.");
 			
-			if(!$active_worker->hasPriv(sprintf('contexts.%s.merge', $context_ext->id)))
+			if(!array_key_exists('merge', $context_ext->manifest->params['acl'][0] ?? []) || !$active_worker->hasPriv(sprintf('contexts.%s.merge', $context_ext->id)))
 				throw new Exception_DevblocksValidationError("You do not have permission to merge records.");
 			
 			if(
@@ -1121,7 +1121,7 @@ class PageSection_InternalRecords extends Extension_PageSection {
 			
 			$aliases = $context_ext->getAliasesForContext($context_ext->manifest);
 			
-			if(!$active_worker->hasPriv(sprintf('contexts.%s.merge', $context_ext->id)))
+			if(!array_key_exists('merge', $context_ext->manifest->params['acl'][0] ?? []) || !$active_worker->hasPriv(sprintf('contexts.%s.merge', $context_ext->id)))
 				throw new Exception_DevblocksValidationError("You do not have permission to merge these records.");
 			
 			if(
