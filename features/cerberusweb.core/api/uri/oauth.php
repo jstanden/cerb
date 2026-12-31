@@ -21,6 +21,26 @@ use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\Grant\RefreshTokenGrant;
 use Psr\Http\Message\ServerRequestInterface;
 
+class Cerb_OAuth2RefreshTokenGrant extends RefreshTokenGrant {
+	/**
+	 * (Security) A refresh token is only valid for the worker and app it was issued to.
+	 */
+	protected function validateOldRefreshToken(ServerRequestInterface $request, string $clientId): array {
+		$refresh_token_data = parent::validateOldRefreshToken($request, $clientId);
+		
+		if(
+			!($token = DAO_OAuthToken::getRefreshToken($refresh_token_data['refresh_token_id'] ?? ''))
+			|| strval($token->worker_id) !== strval($refresh_token_data['user_id'] ?? '')
+			|| !($oauth_app = DAO_OAuthApp::getByClientId($clientId))
+			|| intval($token->app_id) !== intval($oauth_app->id)
+		) {
+			throw OAuthServerException::invalidRefreshToken('Token has been revoked');
+		}
+		
+		return $refresh_token_data;
+	}
+}
+
 class CerbAuthCodeGrant extends AuthCodeGrant {
 	public function getClientCredentials(ServerRequestInterface $request): array {
 		try {
@@ -79,7 +99,7 @@ class Controller_OAuth extends DevblocksControllerExtension {
 			$ttl_access_token
 		);
 		
-		$grant_refresh = new RefreshTokenGrant($refreshTokenRepository);
+		$grant_refresh = new Cerb_OAuth2RefreshTokenGrant($refreshTokenRepository);
 		$grant_refresh->setRefreshTokenTTL($ttl_refresh_token);
 		
 		$server->enableGrantType(
