@@ -933,6 +933,9 @@ class _DevblocksSheetServiceTypes {
 				$inputs = [];
 			}
 			
+			// Only `text_template` is (purified) HTML; `text` and `text_key` are plain text
+			$is_html = false;
+			
 			if(array_key_exists('text', $column_params)) {
 				$text = $column_params['text'];
 			} else if(array_key_exists('text_key', $column_params)) {
@@ -940,6 +943,7 @@ class _DevblocksSheetServiceTypes {
 			} else if(array_key_exists('text_template', $column_params)) {
 				$text = $tpl_builder->build($column_params['text_template'], $sheet_dict);
 				$text = DevblocksPlatform::purifyHTML($text, false, true, $filters);
+				$is_html = true;
 			} else {
 				$text = '';
 			}
@@ -959,7 +963,7 @@ class _DevblocksSheetServiceTypes {
 				
 			} else {
 				if(!$uri)
-					return $text;
+					return $is_html ? strval($text) : DevblocksPlatform::strEscapeHtml(strval($text));
 				
 				return sprintf('%s<a class="cerb-interaction-trigger" data-interaction-uri="%s" data-interaction-params="%s" data-interaction-done="&refresh_widgets=no" style="text-decoration:%s;">%s</a>',
 					$icon,

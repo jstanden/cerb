@@ -103,4 +103,17 @@ class DevblocksServiceUiTest extends TestCase {
 
 		$this->assertEquals(['Alpha' => $alpha, 'Beta' => $beta], $actual);
 	}
+	
+	function testSheetInteractionTextIsEscaped() {
+		$interaction = DevblocksPlatform::services()->sheet()->types()->interaction();
+		$dict = DevblocksDictionaryDelegate::instance(['subject' => '<b>x</b>']);
+		
+		// Plain text without a URI is escaped
+		$this->assertEquals('&lt;i&gt;a&lt;/i&gt;', $interaction(['key' => 'a', 'params' => ['text' => '<i>a</i>']], $dict));
+		$this->assertEquals('&lt;b&gt;x&lt;/b&gt;', $interaction(['key' => 'a', 'params' => ['text_key' => 'subject']], $dict));
+		
+		// A template is still (purified) HTML
+		$this->assertEquals('<b>&lt;b&gt;x&lt;/b&gt;</b>', $interaction(['key' => 'a', 'params' => ['text_template' => '<b>{{subject}}</b>']], $dict));
+	}
 }
+
