@@ -44,6 +44,10 @@ class ChRest_Orgs extends Extension_RestController implements IExtensionRestCont
 			}
 			
 		} else {
+			// (Security) No extra path segments (e.g. an API key's allowed paths only match the full path)
+			if($stack)
+				$this->error(self::ERRNO_NOT_FOUND);
+
 			switch($action) {
 				case 'create':
 					$this->postCreate();

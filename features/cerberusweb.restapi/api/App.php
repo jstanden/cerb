@@ -312,7 +312,7 @@ class Ch_RestFrontController implements DevblocksHttpRequestHandler {
 				if(!in_array($requested_method, $endpoint_methods))
 					continue;
 				
-				$endpoint_pattern = DevblocksPlatform::strToRegExp($endpoint_pattern);
+				$endpoint_pattern = self::allowedPathToRegExp(strval($endpoint_pattern));
 				
 				if(preg_match($endpoint_pattern, $requested_path)) {
 					return true;

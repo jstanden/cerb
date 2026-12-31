@@ -35,6 +35,10 @@ class ChRest_Calendars extends Extension_RestController implements IExtensionRes
 			}
 			
 		} else {
+			// (Security) No extra path segments (e.g. an API key's allowed paths only match the full path)
+			if($stack)
+				$this->error(self::ERRNO_NOT_FOUND);
+
 			switch($action) {
 				case 'search':
 					$this->postSearch();

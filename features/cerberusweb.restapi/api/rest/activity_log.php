@@ -11,6 +11,10 @@ class Rest_ActivityLog extends Extension_RestController implements IExtensionRes
 	function postAction($stack) {
 		@$action = array_shift($stack);
 		
+		// (Security) No extra path segments (e.g. an API key's allowed paths only match the full path)
+		if($stack)
+			$this->error(self::ERRNO_NOT_FOUND);
+		
 		switch($action) {
 			case 'search':
 				$this->postSearch();
