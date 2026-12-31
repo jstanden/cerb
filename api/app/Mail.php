@@ -359,7 +359,7 @@ class CerberusMail {
 			DAO_Message::IS_BROADCAST => $email_model->getProperty('is_broadcast') ? 1 : 0,
 			DAO_Message::IS_NOT_SENT => !$email_model->isDeliverable() ? 1 : 0,
 			DAO_Message::HASH_HEADER_MESSAGE_ID => sha1('<' . $email_model->getProperty('outgoing_message_id') . '>'),
-			DAO_Message::WAS_ENCRYPTED => ($email_model->getProperty('gpg_encrypt')) ? 1 : 0,
+			DAO_Message::WAS_ENCRYPTED => ($email_model->getProperty('gpg_encrypt') || self::_carriesEncryptedContent($email_model)) ? 1 : 0,
 		];
 		
 		if($email_model->isBodyFormatted()) {
@@ -634,7 +634,7 @@ class CerberusMail {
 			DAO_Message::WORKER_ID => $worker->id ?? 0,
 			DAO_Message::IS_BROADCAST => $email_model->getProperty('is_broadcast') ? 1 : 0,
 			DAO_Message::IS_NOT_SENT => $email_model->getProperty('dont_send') ? 1 : 0,
-			DAO_Message::WAS_ENCRYPTED => $email_model->getProperty('gpg_encrypt') ? 1 : 0,
+			DAO_Message::WAS_ENCRYPTED => ($email_model->getProperty('gpg_encrypt') || self::_carriesEncryptedContent($email_model, ($message instanceof Model_Message) ? $message : null)) ? 1 : 0,
 		];
 		
 		// Response time
@@ -810,6 +810,34 @@ class CerberusMail {
 			!empty($draft_id) => [CerberusContexts::CONTEXT_DRAFT, $draft_id],
 			default => [true]
 		};
+	}
+	
+	/**
+	 * (Security) Whether an outgoing message carries content from a message that arrived encrypted: a forward
+	 * of it (which quotes its decrypted text), or any of its forwarded files. It's then marked as encrypted too,
+	 * so it's kept out of the same places (e.g. the Support Center).
+	 */
+	private static function _carriesEncryptedContent($email_model, ?Model_Message $message=null) : bool {
+		if(
+			$message
+			&& $email_model->getProperty('is_forward')
+			&& $message->was_encrypted
+			&& !$message->is_outgoing
+		)
+			return true;
+		
+		$forward_files = DevblocksPlatform::sanitizeArray($email_model->getProperty('forward_files', []) ?: [], 'int');
+		
+		if(!$forward_files)
+			return false;
+		
+		$db = DevblocksPlatform::services()->database();
+		
+		return (bool) $db->GetOneMaster(sprintf("SELECT 1 FROM attachment_link al INNER JOIN message m ON (m.id = al.context_id) ".
+			"WHERE al.context = %s AND al.attachment_id IN (%s) AND m.was_encrypted = 1 LIMIT 1",
+			$db->qstr(CerberusContexts::CONTEXT_MESSAGE),
+			implode(',', $forward_files)
+		));
 	}
 	
 	static function parseBroadcastHashCommands(array &$message_properties) : void {
