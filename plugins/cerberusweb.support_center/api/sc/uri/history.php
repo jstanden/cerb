@@ -297,9 +297,28 @@ class UmScHistoryController extends Extension_UmScController {
 		if(!$allowed_requester_ids)
 			DevblocksPlatform::dieWithHttpError(null, 403);
 		
+		// (Security) Reply to the newest message whose Message-ID the parser resolves back to this ticket.
+		// A sender chooses their own Message-ID, so the same one may also exist on another ticket.
+		$in_reply_to = null;
 		$messages = DAO_Message::getMessagesByTicket($ticket->id);
-		$last_message = array_pop($messages); /* @var $last_message Model_Message */
-		$last_message_headers = $last_message->getHeaders();
+		
+		foreach(array_reverse($messages) as $candidate) { /* @var $candidate Model_Message */
+			$candidate_headers = $candidate->getHeaders();
+			$matches = [];
+			
+			if(!preg_match('/(\<.*?\@.*?\>)/', strval($candidate_headers['message-id'] ?? ''), $matches))
+				continue;
+			
+			if(
+				($ref = trim($matches[1]))
+				&& ($ids = DAO_Ticket::getTicketByMessageIdHeader($ref))
+				&& intval($ids['ticket_id']) == $ticket->id
+			) {
+				$in_reply_to = $ref;
+				break;
+			}
+		}
+		
 		unset($messages);
 
 		// Ticket group settings
@@ -311,9 +330,15 @@ class UmScHistoryController extends Extension_UmScController {
 		$message->headers['from'] = $from_address->email;
 		$message->headers['to'] = $group_replyto->email;
 		$message->headers['date'] = date('r');
-		$message->headers['subject'] = 'Re: ' . $ticket->subject;
 		$message->headers['message-id'] = CerberusApplication::generateMessageId();
-		$message->headers['in-reply-to'] = @$last_message_headers['message-id'];
+		
+		if($in_reply_to) {
+			$message->headers['subject'] = 'Re: ' . $ticket->subject;
+			$message->headers['in-reply-to'] = $in_reply_to;
+		} else {
+			// Otherwise thread by the ticket's mask
+			$message->headers['subject'] = sprintf('Re: [#%s] %s', $ticket->mask, $ticket->subject);
+		}
 		
 		$message->body = sprintf(
 			"%s",
