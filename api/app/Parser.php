@@ -937,6 +937,14 @@ class CerberusParser {
 				if($part->get_child_count() < 2)
 					break;
 				
+				// (Security) Only decrypt a message that is encrypted as a whole. An encrypted part inside other
+				// content would mix its decrypted text with the sender's own (e.g. HTML around it), so it's
+				// kept as-is instead.
+				if(!$is_root) {
+					$results[spl_object_hash($part)] = $part;
+					break;
+				}
+				
 				$control_part = $part->get_child(1);
 				$encrypted_part = $part->get_child(2);
 				
