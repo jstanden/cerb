@@ -1054,10 +1054,6 @@ class CerberusMail {
 	}
 	
 	/**
-	 * Indent lines that start with '#' so text from someone else (a forwarded message, a sender's
-	 * name) can't run as the sending worker's #commands.
-	 */
-	/**
 	 * (Security) Whether an outgoing message carries content from a message that arrived encrypted: a forward
 	 * of it (which quotes its decrypted text), or any of its forwarded files. It's then marked as encrypted too,
 	 * so it's kept out of the same places (e.g. the Support Center).
@@ -1085,6 +1081,10 @@ class CerberusMail {
 		));
 	}
 	
+	/**
+	 * Indent lines that start with '#' so text from someone else (a forwarded message, a sender's
+	 * name) can't run as the sending worker's #commands.
+	 */
 	static function escapeHashCommands(string $text) : string {
 		return preg_replace('/(^|[\r\n])#/', '$1 #', $text);
 	}
