@@ -185,5 +185,23 @@ class CerberusMailTest extends TestCase {
 			)
 		);
 	}
+	
+	public function testIsMessageVisibleToContact() {
+		$ids = [10];
+		$emails = ['Customer@example.com'];
+		
+		// The contact's own message, and another sender's mail on the same ticket
+		$this->assertTrue(CerberusMail::isMessageVisibleToContact(false, false, 10, [], $ids, $emails));
+		$this->assertFalse(CerberusMail::isMessageVisibleToContact(false, false, 11, [], $ids, $emails));
+		
+		// A worker reply sent to the contact
+		$this->assertTrue(CerberusMail::isMessageVisibleToContact(true, false, 1, ['to' => '"Customer" <customer@example.com>'], $ids, $emails));
+		$this->assertTrue(CerberusMail::isMessageVisibleToContact(true, false, 1, ['to' => 'other@example.com', 'cc' => 'customer@example.com'], $ids, $emails));
+		
+		// A worker forward to someone else
+		$this->assertFalse(CerberusMail::isMessageVisibleToContact(true, false, 1, ['to' => 'supplier@example.com'], $ids, $emails));
+		
+		// A reply that was never sent
+		$this->assertFalse(CerberusMail::isMessageVisibleToContact(true, true, 1, ['to' => 'customer@example.com'], $ids, $emails));
+	}
 }
-

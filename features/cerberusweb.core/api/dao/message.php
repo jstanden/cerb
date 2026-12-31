@@ -1175,6 +1175,28 @@ class Model_Message extends DevblocksRecordModel {
 		$this->_headers_raw = $headers_raw;
 	}
 
+	/**
+	 * (Security) Whether a contact sees this message in the Support Center.
+	 * @see CerberusMail::isMessageVisibleToContact()
+	 *
+	 * @param Model_Address[] $contact_addresses
+	 */
+	function isVisibleToContactAddresses(array $contact_addresses) : bool {
+		if($this->is_not_sent)
+			return false;
+		
+		$contact_addresses = array_filter($contact_addresses, fn($address) => $address instanceof Model_Address);
+		
+		return CerberusMail::isMessageVisibleToContact(
+			boolval($this->is_outgoing),
+			boolval($this->is_not_sent),
+			intval($this->address_id),
+			$this->is_outgoing ? $this->getHeaders() : [],
+			array_map(fn($address) => intval($address->id), $contact_addresses),
+			array_map(fn($address) => strval($address->email), $contact_addresses)
+		);
+	}
+	
 	function getHeaders($raw = false) {
 		if(is_null($this->_headers_raw))
 			$this->_headers_raw = DAO_MessageHeaders::getRaw($this->id);

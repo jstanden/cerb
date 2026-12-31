@@ -120,8 +120,10 @@ class UmScHistoryController extends Extension_UmScController {
 			$messages = DAO_Message::getMessagesByTicket($ticket->id);
 			$messages = array_reverse($messages, true);
 			
-			// (Security) Replies a worker saved without sending were never sent to the customer
-			$messages = array_filter($messages, fn($message) => !$message->is_not_sent);
+			// (Security) Only the contact's own messages and replies sent to them (not unsent replies,
+			// other senders' mail, or a worker's forward to someone else)
+			$contact_addresses = $active_contact->getEmails();
+			$messages = array_filter($messages, fn($message) => $message->isVisibleToContactAddresses($contact_addresses));
 			
 			// (Security) Cerb decrypts encrypted mail for any sender, so the portal never shows its decrypted content
 			$encrypted_message_ids = [];
