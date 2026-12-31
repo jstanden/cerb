@@ -82,6 +82,35 @@ class CerberusMail {
 		return array_shift($addresses);
 	}
 	
+	/**
+	 * (Security) Whether a contact sees a message in the Support Center: their own messages, and replies
+	 * sent to them. Not other senders' mail that threaded onto the ticket, a worker's forward to someone
+	 * else (or that person's answer), or a reply that was never sent.
+	 */
+	static function isMessageVisibleToContact(bool $is_outgoing, bool $is_not_sent, int $sender_address_id, array $headers, array $contact_address_ids, array $contact_emails) : bool {
+		if($is_not_sent)
+			return false;
+		
+		if(!$is_outgoing)
+			return in_array($sender_address_id, array_map('intval', $contact_address_ids), true);
+		
+		$contact_emails = array_map(fn($email) => DevblocksPlatform::strLower(strval($email)), $contact_emails);
+		
+		foreach(['to', 'cc'] as $header) {
+			$values = $headers[$header] ?? '';
+			
+			if(is_array($values))
+				$values = implode(', ', $values);
+			
+			foreach((self::parseRfcAddresses(strval($values)) ?: []) as $recipient) {
+				if(in_array(DevblocksPlatform::strLower(strval($recipient['email'] ?? '')), $contact_emails, true))
+					return true;
+			}
+		}
+		
+		return false;
+	}
+	
 	static function parseRfcAddresses($string, $exclude_controlled_addresses=false) {
 		$strings = DevblocksPlatform::services()->string();
 		

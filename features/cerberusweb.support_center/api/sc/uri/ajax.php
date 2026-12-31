@@ -140,6 +140,12 @@ class UmScAjaxController extends Extension_UmScController {
 				DevblocksPlatform::dieWithHttpError(null, 403);
 			
 			$pass = DAO_Ticket::authorizeByParticipantsAndMessages(array_keys($contact_emails), $links[CerberusContexts::CONTEXT_MESSAGE]);
+			
+			// (Security) Only files on a message the contact sees in their history
+			if($pass) {
+				$messages = DAO_Message::getIds(array_map('intval', $links[CerberusContexts::CONTEXT_MESSAGE]));
+				$pass = !empty(array_filter($messages, fn($message) => $message->isVisibleToContactAddresses($contact_emails)));
+			}
 		}
 		
 		if(!$pass)
