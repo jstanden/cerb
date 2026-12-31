@@ -2562,13 +2562,16 @@ class Context_Message extends Extension_DevblocksContext implements IDevblocksCo
 			
 			case 'content':
 				// [TODO] Allow an array with storage meta here?  It removes an extra (n) SELECT in dictionaries for content
-				$values['content'] = Storage_MessageContent::get($context_id);
+				// (Security) Only by ID, never from a model or values in the dictionary
+				$values['content'] = Storage_MessageContent::get(intval($context_id));
 				break;
 				
 			case 'content_html':
+				// (Security) Use the stored message's HTML part, not a value in the dictionary
 				if(
-					!($dictionary['html_attachment_id'] ?? 0)
-					|| !($html_part = DAO_Attachment::get($dictionary['html_attachment_id']))
+					!($message = DAO_Message::get(intval($context_id)))
+					|| !$message->html_attachment_id
+					|| !($html_part = DAO_Attachment::get($message->html_attachment_id))
 					)
 					break;
 				

@@ -62,18 +62,30 @@ class DevblocksStorageEngineDisk extends Extension_DevblocksStorageEngine {
 	function saveConfig(Model_DevblocksStorageProfile $profile) {
 	}
 	
+	/**
+	 * (Security) The real path of a stored file, only when it's inside its namespace's folder.
+	 */
+	private function _getKeyPath($namespace, $key) : ?string {
+		if(!is_string($key) && !is_numeric($key))
+			return null;
+		
+		if(!($namespace_path = realpath(APP_STORAGE_PATH . '/' . $this->escapeNamespace($namespace))))
+			return null;
+		
+		if(!($filepath = realpath($namespace_path . '/' . $key)))
+			return null;
+		
+		if(!DevblocksPlatform::strStartsWith($filepath, $namespace_path . DIRECTORY_SEPARATOR))
+			return null;
+		
+		if(!is_file($filepath))
+			return null;
+		
+		return $filepath;
+	}
+	
 	public function exists($namespace, $key) {
-		$storage_path = APP_STORAGE_PATH . '/';
-		$basepath = realpath($storage_path) . DIRECTORY_SEPARATOR;
-		$filepath = $storage_path . $this->escapeNamespace($namespace) . '/' . $key;
-		
-		if(!($filepath = realpath($filepath)))
-			return false;
-		
-		if(!DevblocksPlatform::strStartsWith($filepath, $basepath))
-			return false;
-		
-		return file_exists($filepath);
+		return !is_null($this->_getKeyPath($namespace, $key));
 	}
 	
 	public function put($namespace, $id, $data) {
@@ -132,22 +144,7 @@ class DevblocksStorageEngineDisk extends Extension_DevblocksStorageEngine {
 	}
 
 	public function get($namespace, $key, &$fp=null) {
-		$storage_path = APP_STORAGE_PATH . '/';
-		$basepath = realpath($storage_path) . DIRECTORY_SEPARATOR;
-		
-		$path = sprintf("%s%s/%s",
-			$storage_path,
-			$this->escapeNamespace($namespace),
-			$key
-		);
-		
-		if(!($path = realpath($path)))
-			return false;
-		
-		if(!DevblocksPlatform::strStartsWith($path, $basepath))
-			return false;
-		
-		if(!file_exists($path))
+		if(!($path = $this->_getKeyPath($namespace, $key)))
 			return false;
 		
 		//if(extension_loaded('zlib'))
@@ -177,14 +174,7 @@ class DevblocksStorageEngineDisk extends Extension_DevblocksStorageEngine {
 	}
 	
 	public function delete($namespace, $key) {
-		$storage_path = APP_STORAGE_PATH . '/';
-		$path = sprintf("%s%s/%s",
-			$storage_path,
-			$this->escapeNamespace($namespace),
-			$key
-		);
-		
-		if($this->exists($namespace, $key))
+		if(($path = $this->_getKeyPath($namespace, $key)))
 			return @unlink($path);
 		
 		return true;

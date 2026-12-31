@@ -21,6 +21,7 @@
 			<file>devblocks/services/DevblocksVObjectTest.php</file>
 			<file>devblocks/services/DevblocksAutomationTest.php</file>
 			<file>devblocks/services/DevblocksServiceUiTest.php</file>
+			<file>devblocks/services/DevblocksStorageTest.php</file>
 		</testsuite>
 		<testsuite name="Cerb">
 			<file>cerb/CerberusApplicationUtilsTest.php</file>
