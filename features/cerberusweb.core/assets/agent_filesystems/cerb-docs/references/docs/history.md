@@ -5,9 +5,121 @@ url: "https://cerb.ai/docs/history/"
 summary: "This page provides a comprehensive release history for Cerb, detailing updates and improvements from May 2012 to June 2026. It includes both feature upgrades and maintenance updates, highlighting the number of improvements in each release. The document tracks the evolution of Cerb through various versions, showcasing significant platform upgrades and regular maintenance updates aimed at enhancing functionality and performance. Notable releases include the 11.0 platform upgrade in October 2024 with 151 improvements, version 10.0 in April 2021 with 216 improvements, and version 9.0 in August 2018 with 175 improvements, reflecting Cerb's ongoing commitment to development and user experience enhancement."
 tags: ["docs"]
 ---
+## December 2026
+
+[ 
+
+ 
+
+### 12.0.13
+maintenance update 10 improvements
+ ](/releases/12.0.13/) [ 
+
+ 
+
+### 11.1.24
+maintenance update 7 improvements
+ ](/releases/11.1.24/) [ 
+
+ 
+
+### 12.0.12
+maintenance update 42 improvements
+ ](/releases/12.0.12/) [ 
+
+ 
+
+### 11.1.23
+maintenance update 14 improvements
+ ](/releases/11.1.23/) [ 
+
+ 
+
+### 12.0.11
+maintenance update 38 improvements
+ ](/releases/12.0.11/) [ 
+
+ 
+
+### 12.0.10
+maintenance update 24 improvements
+ ](/releases/12.0.10/) [ 
+
+ 
+
+### 12.0.9
+maintenance update 24 improvements
+ ](/releases/12.0.9/) [ 
+
+ 
+
+### 11.1.22
+maintenance update 34 improvements
+ ](/releases/11.1.22/) [ 
+
+ 
+
+### 11.1.21
+maintenance update 31 improvements
+ ](/releases/11.1.21/) [ 
+
+ 
+
+### 11.1.20
+maintenance update 23 improvements
+ ](/releases/11.1.20/) [ 
+
+ 
+
+### 12.0.8
+maintenance update 30 improvements
+ ](/releases/12.0.8/) [ 
+
+ 
+
+### 11.1.19
+maintenance update 26 improvements
+ ](/releases/11.1.19/) [ 
+
+ 
+
+### 12.0.7
+maintenance update 16 improvements
+ ](/releases/12.0.7/) [ 
+
+ 
+
+### 11.1.18
+maintenance update 12 improvements
+ ](/releases/11.1.18/) [ 
+
+ 
+
+### 12.0.6
+maintenance update 45 improvements
+ ](/releases/12.0.6/) [ 
+
+ 
+
+### 11.1.17
+maintenance update 32 improvements
+ ](/releases/11.1.17/)
+
 ## November 2026
 
 [ 
+
+ 
+
+### 12.0.5
+maintenance update 14 improvements
+ ](/releases/12.0.5/) [ 
+
+ 
+
+### 11.1.16
+maintenance update 13 improvements
+ ](/releases/11.1.16/) [ 
 
  
 

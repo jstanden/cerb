@@ -5,7 +5,7 @@ description: Look up Cerb documentation locally. Use when answering questions ab
 
 # Cerb Docs
 
-1059 Cerb documentation pages stored as local Markdown files under `references/`.
+1089 Cerb documentation pages stored as local Markdown files under `references/`.
 Each file has YAML frontmatter (`id`, `title`, `url`, `summary`, `tags`) followed by the full page content.
 
 ## How to Search

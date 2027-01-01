@@ -13,7 +13,7 @@ https://www.youtube.com/embed/i5UIqBvROiM
 
 Start free trial [Install free with Docker](/docs/installation/docker/)
 
-[12.0.4 See what's new](/docs/history/)
+[12.0.13 See what's new](/docs/history/)
 
 24+ years of development
 
