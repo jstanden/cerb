@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "22c10c0baeffb27b10a2a8c0ec782ad9",
+    "content-hash": "ab485140a3953434686e3de3ad4bb79d",
     "packages": [
         {
             "name": "brick/math",
@@ -3989,16 +3989,16 @@
         },
         {
             "name": "twig/twig",
-            "version": "dev-3.27.1-cerb",
+            "version": "dev-3.32.1-cerb",
             "source": {
                 "type": "git",
                 "url": "https://github.com/jstanden/Twig.git",
-                "reference": "a454df088d0e3d59d39e1f239c110c5b959f65a5"
+                "reference": "0b36588f6432fdbc36593f662e9d1cc389c52513"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/jstanden/Twig/zipball/a454df088d0e3d59d39e1f239c110c5b959f65a5",
-                "reference": "a454df088d0e3d59d39e1f239c110c5b959f65a5",
+                "url": "https://api.github.com/repos/jstanden/Twig/zipball/0b36588f6432fdbc36593f662e9d1cc389c52513",
+                "reference": "0b36588f6432fdbc36593f662e9d1cc389c52513",
                 "shasum": ""
             },
             "require": {
@@ -4057,9 +4057,9 @@
                 "templating"
             ],
             "support": {
-                "source": "https://github.com/jstanden/Twig/tree/3.27.1-cerb"
+                "source": "https://github.com/jstanden/Twig/tree/3.32.1-cerb"
             },
-            "time": "2026-05-31T20:27:11+00:00"
+            "time": "2027-01-01T00:44:21+00:00"
         }
     ],
     "packages-dev": [
